@@ -1,0 +1,2816 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>UC Shop</title>
+<style>
+/* ============================================================
+   1. UMUMIY SOZLAMALAR VA RANGLAR (Telegram uslubi)
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --blue: #0088cc;          /* Telegram asosiy ko'k */
+  --blue-2: #2aabee;        /* Telegram gradient ko'k */
+  --blue-soft: #e8f5fc;
+  --ink: #0f1c26;
+  --muted: #738696;
+  --line: #e5ebf0;
+  --card: #ffffff;
+  --bg: #f1f6fa;
+  --green: #1faa5a;
+  --green-soft: #e3f7ec;
+  --red: #e5484d;
+  --red-soft: #fdeaea;
+  --amber: #d9880a;
+  --amber-soft: #fdf3e0;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --shadow-sm: 0 1px 2px rgba(15, 36, 52, .05), 0 6px 18px rgba(15, 36, 52, .06);
+  --shadow-blue: 0 8px 22px rgba(0, 136, 204, .28);
+}
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(1100px 520px at 12% -5%, #ddf0fb, transparent 62%),
+    radial-gradient(900px 460px at 100% 0%, #e6f8f0, transparent 58%),
+    #f4f8fb;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  padding: 18px 16px 22px;
+}
+
+.page {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+
+/* ---------- Telefon ramkasi ---------- */
+.phone {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  border-radius: 26px;
+  box-shadow: 0 26px 60px rgba(9, 36, 54, .20), 0 0 0 7px #fff, 0 0 0 8px #e7eff5;
+  overflow: hidden;
+  height: min(860px, calc(100dvh - 40px));
+}
+
+.app { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.screen { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+
+.link-btn {
+  font: inherit; font-size: 12px; font-weight: 600;
+  background: none; border: 0; color: var(--blue);
+  cursor: pointer; padding: 4px; border-radius: 8px;
+}
+.link-btn:hover { background: var(--blue-soft); }
+
+/* ============================================================
+   2. SOTUV BOTI — CHAT KO'RINISHI
+   ============================================================ */
+.tg-top {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 10px;
+  background: linear-gradient(135deg, var(--blue), var(--blue-2));
+  color: #fff;
+  box-shadow: 0 2px 12px rgba(0, 136, 204, .28);
+  z-index: 2; flex: none;
+}
+
+.icon-btn {
+  width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .16); color: #fff;
+  font-size: 19px; line-height: 1; cursor: pointer;
+  display: grid; place-items: center; transition: .15s;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, .3); }
+.icon-btn:disabled { opacity: .3; cursor: default; background: rgba(255, 255, 255, .1); }
+
+.tg-title-wrap { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; }
+.avatar {
+  width: 36px; height: 36px; flex: none; border-radius: 50%;
+  background: rgba(255, 255, 255, .22);
+  display: grid; place-items: center; font-size: 18px;
+}
+.tg-title { font-size: 14.5px; font-weight: 700; line-height: 1.2; }
+.tg-sub { font-size: 11px; opacity: .9; display: flex; align-items: center; gap: 4px; margin-top: 1px; }
+.dot-online { width: 6px; height: 6px; border-radius: 50%; background: #8df3b4; }
+
+.tg-body {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 14px 12px 18px;
+  display: flex; flex-direction: column;
+}
+.tg-body::-webkit-scrollbar { width: 5px; }
+.tg-body::-webkit-scrollbar-thumb { background: #cbdfec; border-radius: 4px; }
+
+.chat-bg {
+  background-color: #f3f8fc;
+  background-image: radial-gradient(#dbe8f1 1px, transparent 1px);
+  background-size: 19px 19px;
+}
+
+/* ---------- Xabar pufakchalari ---------- */
+.msg { width: 100%; max-width: 100%; margin-bottom: 10px; display: flex; }
+.msg.bot { justify-content: flex-start; }
+.msg.user { justify-content: flex-end; }
+
+.bubble {
+  width: 100%; max-width: 320px;
+  background: #fff; border-radius: 16px 16px 16px 5px;
+  padding: 11px 12px;
+  font-size: 14px; line-height: 1.48;
+  box-shadow: 0 1px 2px rgba(15, 36, 52, .06);
+}
+.msg.user .bubble { border-radius: 16px 16px 5px 16px; background: #e3f3fd; }
+.bubble b { font-weight: 650; }
+.bubble .tiny { margin: 8px 2px 0; }
+.bubble-title { font-weight: 700; margin-bottom: 6px; display: block; }
+
+/* ---------- Telegram ichki klaviaturasi ---------- */
+.kb { display: flex; flex-direction: column; gap: 6px; margin-top: 9px; }
+
+.kb-btn {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; padding: 11px 12px;
+  font: inherit; font-size: 13.5px; font-weight: 550;
+  text-align: left; color: var(--ink);
+  background: #f7fbfe; border: 1px solid #e2edf5; border-radius: 12px;
+  cursor: pointer; transition: .15s;
+}
+.kb-btn:hover { background: #fff; border-color: #bfdcec; transform: translateY(-1px); }
+.kb-btn:active { transform: none; }
+.kb-btn .kb-emoji { font-size: 17px; flex: none; }
+.kb-btn .kb-name { flex: 1; min-width: 0; }
+.kb-btn .kb-price { color: var(--blue); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+.kb-btn .kb-cat { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+
+.kb-btn.kb-main {
+  justify-content: center; font-size: 14.5px; font-weight: 700;
+  color: #fff; border-color: var(--blue);
+  background: linear-gradient(180deg, var(--blue-2), var(--blue));
+  box-shadow: var(--shadow-blue);
+  padding: 12px;
+}
+.kb-btn.kb-main:hover { filter: brightness(1.04); }
+
+/* ---------- Katalog ---------- */
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+
+.cat-card {
+  font: inherit; text-align: left; cursor: pointer;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 11px; display: flex; flex-direction: column; gap: 6px;
+  transition: .16s; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+}
+.cat-card:hover { border-color: #b7d9ec; transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.cat-card .cc-emoji { font-size: 21px; }
+.cat-card .cc-name { font-size: 12.5px; font-weight: 650; line-height: 1.25; }
+.cat-card .cc-from { font-size: 10.5px; color: var(--muted); }
+
+/* ---------- Do‘kon: yangi ko‘rinish ---------- */
+.shop-bg { background: #f2f5f9; }
+.shop-bg > * { flex: none; }
+.shop-bg .bubble { max-width: 100%; border-radius: 18px; }
+.avatar { overflow: hidden; position: relative; font-weight: 750; }
+.avatar img, .me-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.who { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 0; }
+
+.hero {
+  position: relative; overflow: hidden; border-radius: 20px; padding: 18px 16px; color: #fff;
+  background: linear-gradient(135deg, #101a3a, #1f4fd1 58%, #2aabee);
+  box-shadow: 0 14px 28px rgba(31, 79, 209, .26);
+}
+.hero::after { content: '🎮'; position: absolute; right: -8px; bottom: -22px; font-size: 96px; opacity: .2; transform: rotate(-12deg); }
+.hero h2 { margin: 0 0 5px; font-size: 20px; line-height: 1.22; letter-spacing: -.3px; }
+.hero p { margin: 0; font-size: 12.5px; opacity: .88; max-width: 82%; line-height: 1.45; }
+
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.step { background: #fff; border-radius: 14px; padding: 9px 6px; text-align: center; font-size: 11px; font-weight: 650; color: #435869; }
+.step span { display: block; font-size: 18px; margin-bottom: 3px; }
+
+.shop-title { font-size: 15px; font-weight: 780; margin: 18px 2px 10px; letter-spacing: -.2px; }
+
+.shop-bg .cat-grid { gap: 10px; margin-top: 0; }
+.shop-bg .cat-card { border: 0; border-radius: 18px; padding: 10px 10px 12px; gap: 7px; box-shadow: var(--shadow-sm); }
+.cc-art { height: 74px; border-radius: 13px; display: grid; place-items: center; font-size: 38px; background: var(--art); }
+.shop-bg .cat-card .cc-name { font-size: 13px; font-weight: 720; }
+.shop-bg .cat-card .cc-from { font-size: 11.5px; color: var(--blue); font-weight: 700; }
+
+.art-pubg { --art: linear-gradient(140deg, #ffd66b, #f29a1f); }
+.art-premium { --art: linear-gradient(140deg, #b9a4ff, #6a5ae0); }
+.art-ff { --art: linear-gradient(140deg, #ff9a76, #e8453c); }
+.art-steam { --art: linear-gradient(140deg, #6c8bb4, #1b2838); }
+.art-ml { --art: linear-gradient(140deg, #7fd3ff, #2563c9); }
+.art-roblox { --art: linear-gradient(140deg, #d7dde5, #8794a6); }
+
+.prod-head { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 18px; padding: 12px; box-shadow: var(--shadow-sm); }
+.prod-head .cc-art { width: 62px; height: 62px; flex: none; font-size: 30px; }
+.prod-head b { display: block; font-size: 15.5px; }
+.prod-head small { color: var(--muted); font-size: 11.5px; }
+
+.pack-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pack {
+  font: inherit; cursor: pointer; background: #fff; border: 1.5px solid transparent; border-radius: 18px;
+  padding: 14px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  box-shadow: var(--shadow-sm); transition: .16s;
+}
+.pack:hover { border-color: var(--blue-2); transform: translateY(-2px); }
+.pack .pk-emoji { font-size: 27px; }
+.pack .pk-name { font-size: 13.5px; font-weight: 750; }
+.pack .pk-price { width: 100%; margin-top: 4px; padding: 7px 4px; border-radius: 11px; background: var(--blue-soft); color: #0b6f9f; font-size: 12.5px; font-weight: 750; }
+
+.shop-card { background: #fff; border-radius: 18px; box-shadow: var(--shadow-sm); padding: 14px; }
+.me { text-align: center; padding: 20px 14px 16px; }
+.me-avatar { position: relative; overflow: hidden; width: 86px; height: 86px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; font-size: 32px; font-weight: 750; color: #fff; background: linear-gradient(140deg, var(--blue-2), #1f4fd1); box-shadow: var(--shadow-blue); }
+.me-name { font-size: 17px; font-weight: 780; overflow-wrap: anywhere; }
+.me-user { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.me-id { font: inherit; font-size: 12px; font-weight: 650; margin-top: 10px; border: 1px solid var(--line); background: #f7fafc; border-radius: 999px; padding: 6px 13px; cursor: pointer; color: var(--ink); }
+.me-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.me-stats div { background: #fff; border-radius: 14px; padding: 11px 4px; text-align: center; box-shadow: var(--shadow-sm); font-size: 10.5px; color: var(--muted); }
+.me-stats b { display: block; font-size: 15px; color: var(--ink); margin-bottom: 2px; }
+
+.my-order { font: inherit; width: 100%; text-align: left; cursor: pointer; border: 0; display: flex; align-items: center; gap: 11px; margin-bottom: 9px; padding: 11px; }
+.my-order .cc-art { width: 46px; height: 46px; flex: none; font-size: 22px; }
+.my-order .mo-main { flex: 1; min-width: 0; }
+.my-order .mo-main b { display: block; font-size: 13.5px; }
+.my-order small { font-size: 11px; color: var(--muted); }
+.my-order .mo-side { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; font-size: 12.5px; font-weight: 750; }
+
+.shop-nav .nav-btn { flex: 1; }
+
+/* ---------- Formalar ---------- */
+.field-label { display: block; font-size: 11.5px; font-weight: 650; color: var(--muted); margin: 10px 2px 5px; }
+.field-label .muted { font-weight: 500; }
+
+.field {
+  width: 100%; font: inherit; font-size: 14px;
+  padding: 11px 12px; border-radius: 12px;
+  border: 1px solid var(--line); background: #f8fbfd; color: var(--ink);
+  outline: none; transition: .15s;
+}
+.field:focus { border-color: var(--blue-2); background: #fff; box-shadow: 0 0 0 3px rgba(42, 171, 238, .15); }
+.field::placeholder { color: #a2b3c0; }
+select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #8aa0b0 50%), linear-gradient(135deg, #8aa0b0 50%, transparent 50%); background-position: calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size: 5px 5px; background-repeat: no-repeat; }
+
+.form-err { display: none; font-size: 12px; color: var(--red); margin: 8px 2px 0; line-height: 1.4; }
+.form-err.show { display: block; }
+
+/* ---------- Tugmalar ---------- */
+.btn {
+  font: inherit; font-size: 13.5px; font-weight: 650;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 11px 14px; border-radius: 12px; border: 1px solid transparent;
+  cursor: pointer; transition: .16s; white-space: nowrap;
+}
+.btn:active { transform: scale(.985); }
+.btn-primary { background: linear-gradient(180deg, var(--blue-2), var(--blue)); color: #fff; box-shadow: var(--shadow-blue); }
+.btn-primary:hover { filter: brightness(1.05); }
+.btn-primary:disabled { opacity: .45; box-shadow: none; cursor: not-allowed; filter: grayscale(.2); }
+.btn-ghost { background: #fff; border-color: var(--line); color: var(--blue); }
+.btn-ghost:hover { border-color: #bfdcec; background: #f8fcff; }
+.btn-success { background: var(--green-soft); color: #147a42; border-color: #c9eed9; }
+.btn-success:hover { background: #d5f2e3; }
+.btn-danger { background: var(--red-soft); color: #b6292e; border-color: #f8d3d4; }
+.btn-danger:hover { background: #fbdcdd; }
+.btn-sm { padding: 8px 11px; font-size: 12.5px; border-radius: 10px; }
+.w-full { width: 100%; }
+.btn-row { display: flex; gap: 8px; margin-top: 10px; }
+.btn-row .btn { flex: 1; }
+
+/* ---------- To'lov ekrani ---------- */
+.pay-card { margin-top: 9px; border: 1px dashed #bfdcec; background: #f8fdff; border-radius: 14px; padding: 12px; }
+.pay-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 4px 0; color: var(--muted); }
+.pay-row b { color: var(--ink); font-size: 13.5px; }
+.pay-row .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .4px; font-size: 13px; }
+.pay-amount { color: var(--blue) !important; font-size: 16px !important; }
+
+.receipt-zone {
+  margin-top: 10px; border: 1.5px dashed #c2dcea; border-radius: 14px;
+  background: #fbfdff; padding: 16px 12px; text-align: center; cursor: pointer;
+  transition: .16s;
+}
+.receipt-zone:hover { border-color: var(--blue-2); background: #f4fbff; }
+.rz-icon { font-size: 24px; }
+.rz-title { font-size: 13px; font-weight: 650; margin-top: 4px; }
+.rz-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.rz-img { width: 100%; max-height: 150px; object-fit: cover; border-radius: 10px; display: block; }
+.rz-file { font-size: 11px; color: var(--muted); margin-top: 6px; word-break: break-all; }
+.rz-ok { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 650; color: var(--green); margin-top: 6px; }
+
+/* ---------- Holat ekrani ---------- */
+.status-hero {
+  text-align: center; padding: 18px 12px 14px;
+  border-radius: 16px; background: #fff; box-shadow: var(--shadow-sm);
+  border: 1px solid var(--line);
+}
+.status-emoji { font-size: 40px; line-height: 1; }
+.status-title { font-size: 16px; font-weight: 750; margin-top: 8px; }
+.status-text { font-size: 12.5px; color: var(--muted); margin-top: 5px; line-height: 1.45; }
+.status-hero.is-pending .status-emoji { animation: pulse 1.6s ease-in-out infinite; }
+.status-hero.is-done { border-color: #c9eed9; background: linear-gradient(180deg, #f5fdf9, #fff); }
+.status-hero.is-rejected { border-color: #f8d3d4; background: linear-gradient(180deg, #fef6f6, #fff); }
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.12); opacity: .72; }
+}
+
+/* ---------- Ma'lumot kartochkalari ---------- */
+.info-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px 13px; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+  margin-top: 10px;
+}
+.info-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 5px 0; }
+.info-row span { color: var(--muted); flex: none; }
+.info-row b { text-align: right; font-weight: 650; font-size: 13px; }
+.info-row.total { border-top: 1px dashed var(--line); margin-top: 5px; padding-top: 9px; }
+.info-row.total b { color: var(--blue); font-size: 15px; }
+
+/* ---------- Timeline ---------- */
+.timeline { margin-top: 12px; }
+.tl-step { display: flex; gap: 10px; position: relative; padding-bottom: 14px; }
+.tl-step:last-child { padding-bottom: 0; }
+.tl-step::before {
+  content: ""; position: absolute; left: 9px; top: 20px; bottom: 0; width: 2px;
+  background: var(--line);
+}
+.tl-step:last-child::before { display: none; }
+.tl-dot {
+  width: 20px; height: 20px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; font-size: 10px;
+  background: #eef4f8; color: var(--muted); border: 2px solid #e2ecf3;
+  z-index: 1;
+}
+.tl-step.done .tl-dot { background: var(--green); border-color: var(--green); color: #fff; }
+.tl-step.active .tl-dot { background: var(--amber); border-color: var(--amber); color: #fff; animation: pulse 1.6s ease-in-out infinite; }
+.tl-step.fail .tl-dot { background: var(--red); border-color: var(--red); color: #fff; }
+.tl-body { padding-top: 1px; }
+.tl-title { font-size: 12.5px; font-weight: 650; }
+.tl-step:not(.done):not(.active):not(.fail) .tl-title { color: var(--muted); font-weight: 500; }
+.tl-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* ============================================================
+   3. ADMIN BOTI
+   ============================================================ */
+.admin-top {
+  flex: none; display: flex; align-items: center; gap: 9px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #026e9f, var(--blue) 55%, var(--blue-2));
+  color: #fff; box-shadow: 0 2px 14px rgba(0, 110, 160, .3);
+}
+.admin-top .at-title { font-size: 14.5px; font-weight: 750; line-height: 1.2; }
+.admin-top .at-sub { font-size: 11px; opacity: .85; margin-top: 1px; }
+.admin-top .spacer { flex: 1; }
+
+.role-chip {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+  padding: 4px 8px; border-radius: 8px;
+  background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .28);
+}
+.role-chip.viewer { background: rgba(255, 235, 170, .28); border-color: rgba(255, 235, 170, .5); }
+
+.icon-btn.ghost { width: auto; padding: 0 9px; height: 30px; border-radius: 9px; font-size: 11.5px; font-weight: 650; }
+
+.admin-body {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 14px 13px 18px; background: var(--bg);
+  display: flex; flex-direction: column; gap: 11px;
+}
+.admin-body::-webkit-scrollbar { width: 5px; }
+.admin-body::-webkit-scrollbar-thumb { background: #cbdfec; border-radius: 4px; }
+
+/* Kirish ekrani */
+.login-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 22px 18px; gap: 12px; }
+.login-ico {
+  width: 58px; height: 58px; border-radius: 19px; margin: 0 auto 2px;
+  display: grid; place-items: center; font-size: 27px;
+  background: linear-gradient(140deg, var(--blue-2), var(--blue));
+  box-shadow: var(--shadow-blue);
+}
+.login-title { text-align: center; font-size: 18px; font-weight: 750; }
+.login-sub { text-align: center; font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: -4px 0 4px; }
+
+.id-chips { display: flex; gap: 7px; flex-wrap: wrap; }
+.id-chip {
+  font: inherit; font-size: 11.5px; font-weight: 600;
+  padding: 6px 10px; border-radius: 9px; cursor: pointer;
+  background: #fff; border: 1px solid var(--line); color: var(--blue);
+}
+.id-chip:hover { border-color: var(--blue-2); background: var(--blue-soft); }
+
+/* Hero karta (dashboard) */
+.hero-card {
+  border-radius: var(--r-lg); padding: 15px 16px; color: #fff;
+  background: linear-gradient(140deg, #0079b8, var(--blue) 45%, #33b1e8);
+  box-shadow: var(--shadow-blue); position: relative; overflow: hidden;
+}
+.hero-card::after {
+  content: ""; position: absolute; right: -30px; top: -40px;
+  width: 130px; height: 130px; border-radius: 50%;
+  background: rgba(255, 255, 255, .12);
+}
+.hero-label { font-size: 11.5px; letter-spacing: .3px; opacity: .9; text-transform: uppercase; font-weight: 650; }
+.hero-value { font-size: 27px; font-weight: 800; letter-spacing: -.7px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.hero-sub { font-size: 11.5px; opacity: .85; margin-top: 5px; }
+.hero-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 13px; position: relative; }
+.hero-split > div {
+  background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 11px; padding: 7px 9px; display: flex; flex-direction: column; gap: 2px;
+}
+.hero-split span { font-size: 10.5px; opacity: .85; }
+.hero-split b { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.hero-split b.neg { color: #ffd6d7; }
+
+/* Statistika plitalari */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 11px 12px; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+}
+.stat-num { font-size: 20px; font-weight: 780; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.stat-lbl { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.stat.warn .stat-num { color: var(--amber); }
+.stat.ok .stat-num { color: var(--green); }
+.stat.bad .stat-num { color: var(--red); }
+
+/* Bo'lim sarlavhasi */
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 3px 2px -3px; }
+.sec-title { font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.sec-link { font: inherit; font-size: 11.5px; font-weight: 650; color: var(--blue); background: none; border: 0; cursor: pointer; padding: 3px 4px; border-radius: 7px; }
+.sec-link:hover { background: var(--blue-soft); }
+
+/* Filtr chiplari */
+.chips { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  font: inherit; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  padding: 6px 11px; border-radius: 999px; cursor: pointer;
+  background: #fff; border: 1px solid var(--line); color: var(--muted);
+  transition: .15s;
+}
+.chip:hover { border-color: #bfdcec; color: var(--blue); }
+.chip.is-active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+/* Buyurtma kartochkasi */
+.order-card {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 11px 12px; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.oc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.oc-id { font-size: 11.5px; font-weight: 750; color: var(--muted); letter-spacing: .3px; }
+.oc-title { font-size: 13px; font-weight: 700; margin-top: 1px; }
+.oc-cat { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+.oc-meta { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.oc-meta b { color: var(--ink); font-weight: 650; }
+.oc-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; }
+.oc-price { font-size: 14.5px; font-weight: 780; font-variant-numeric: tabular-nums; }
+.oc-date { font-size: 10.5px; color: #9aabb8; }
+.oc-actions { display: flex; gap: 7px; margin-top: 8px; }
+.oc-actions .btn { flex: 1; }
+
+.badge {
+  font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 8px;
+  white-space: nowrap;
+}
+.badge.pending { background: var(--amber-soft); color: #a3660a; }
+.badge.delivered { background: var(--green-soft); color: #147a42; }
+.badge.rejected { background: var(--red-soft); color: #b6292e; }
+
+/* Foyda hisobi */
+.profit-card {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 13px 14px; box-shadow: var(--shadow-sm);
+}
+.pr-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 12.5px; }
+.pr-row span { color: var(--muted); }
+.pr-row b { font-variant-numeric: tabular-nums; font-size: 13.5px; font-weight: 650; }
+.pr-row.minus b { color: var(--red); }
+.pr-row.plus b { color: var(--green); }
+.pr-divider { border-top: 1px dashed var(--line); margin: 7px 0; }
+.pr-net { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pr-net span { font-size: 12.5px; font-weight: 750; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
+.pr-net b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.5px; color: var(--blue); }
+.pr-net b.negative { color: var(--red); }
+.margin-line { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 10.5px; color: var(--muted); }
+.margin-bar { flex: 1; height: 6px; border-radius: 999px; background: #eaf2f8; overflow: hidden; }
+.margin-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue-2), var(--blue)); }
+
+.expense-row {
+  display: flex; align-items: center; gap: 9px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  padding: 9px 11px; font-size: 12px;
+}
+.expense-ico { width: 28px; height: 28px; flex: none; border-radius: 9px; display: grid; place-items: center; font-size: 13px; background: #f2f7fb; }
+.expense-main { flex: 1; min-width: 0; }
+.expense-title { font-weight: 650; font-size: 12px; }
+.expense-sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+.expense-amount { font-weight: 750; font-size: 12.5px; color: var(--red); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.expense-form { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.expense-form .full { grid-column: 1 / -1; }
+.viewer-note {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--amber-soft); border: 1px solid #f6e3bd; color: #8a5a08;
+  border-radius: 12px; padding: 9px 11px; font-size: 11.5px; line-height: 1.45;
+}
+
+/* Narxlar bo‘limi (owner tahrirlaydi) */
+.price-group {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 11px; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.price-group-head { display: flex; align-items: center; gap: 7px; }
+.price-group-name { font-size: 12.5px; font-weight: 750; }
+.price-group-count { margin-left: auto; font-size: 10.5px; color: var(--muted); }
+.price-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+  padding-top: 8px; border-top: 1px dashed var(--line);
+}
+.price-row-top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.price-row-name { font-size: 12px; font-weight: 650; }
+.price-profit {
+  font-size: 10.5px; font-weight: 700; color: #147a42;
+  background: var(--green-soft); border: 1px solid #c9eed9; border-radius: 999px;
+  padding: 3px 8px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.price-profit.neg { color: #b6292e; background: var(--red-soft); border-color: #f8d3d4; }
+.price-field { display: flex; flex-direction: column; gap: 3px; }
+.price-field span { font-size: 10px; font-weight: 650; color: var(--muted); padding-left: 2px; }
+.price-field .field { padding: 8px 9px; font-size: 13px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.price-field .field:disabled { color: #93a5b3; background: #f3f8fb; }
+.price-actions { display: flex; gap: 8px; }
+.price-actions .btn { flex: 1; }
+
+/* Narxlar sinxroni (umumiy baza) */
+.sync-card {
+  background: linear-gradient(135deg, #f4fbff, #eef7fd);
+  border: 1px solid #d5ecf8; border-radius: 12px;
+  padding: 10px 11px; display: flex; flex-direction: column; gap: 8px;
+}
+.sync-top { display: flex; align-items: center; gap: 7px; }
+.sync-title { font-size: 12px; font-weight: 750; color: #0b5f80; }
+.sync-badge { margin-left: auto; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+.sync-badge.on { color: #147a42; background: #e6f7ee; border: 1px solid #c9eed9; }
+.sync-badge.off { color: #8a5a08; background: var(--amber-soft); border: 1px solid #f6e3bd; }
+.sync-badge.wait { color: #0b6f95; background: #e6f4fb; border: 1px solid #cfe8f6; }
+.sync-sub { font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+.sync-row { display: flex; gap: 7px; align-items: flex-end; }
+.sync-row .price-field { flex: 1; min-width: 0; }
+.sync-row .btn { white-space: nowrap; }
+
+/* Sheriklar hisoboti */
+.partner-card {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 12px 13px; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+}
+.pc-top { display: flex; align-items: center; gap: 9px; }
+.pc-code {
+  font-size: 11.5px; font-weight: 800; letter-spacing: .5px;
+  padding: 4px 8px; border-radius: 8px;
+  background: var(--blue-soft); color: var(--blue); border: 1px solid #cfe9f7;
+}
+.pc-name { font-size: 12.5px; font-weight: 650; }
+.pc-share { margin-left: auto; font-size: 10.5px; font-weight: 700; color: var(--muted); background: #f3f8fb; padding: 3px 7px; border-radius: 7px; }
+.pc-rows { margin-top: 9px; }
+.pc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 3px 0; color: var(--muted); }
+.pc-row b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.pc-row.net b { color: var(--green); }
+.pc-cut {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 8px; padding: 8px 10px; border-radius: 11px;
+  background: linear-gradient(135deg, #f2fbff, #eaf7fe); border: 1px solid #d5ecf8;
+}
+.pc-cut span { font-size: 11px; font-weight: 650; color: #0b6f95; }
+.pc-cut b { font-size: 15px; font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; }
+.pc-bar { height: 5px; border-radius: 999px; background: #eef5f9; overflow: hidden; margin-top: 9px; }
+.pc-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue-2), var(--blue)); }
+
+/* Pastki navigatsiya */
+.nav {
+  flex: none; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: #fff; border-top: 1px solid var(--line);
+  padding: 5px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+.nav-btn {
+  font: inherit; background: none; border: 0; cursor: pointer;
+  padding: 5px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: var(--muted); font-size: 9.5px; font-weight: 600; border-radius: 10px;
+  transition: .15s; position: relative;
+}
+.nav-btn:hover { background: #f6fbfe; }
+.nav-btn.is-active { color: var(--blue); }
+.nav-ico { font-size: 16px; line-height: 1; }
+.nav-dot {
+  position: absolute; top: 3px; right: 50%; margin-right: -17px;
+  min-width: 15px; height: 15px; border-radius: 8px; padding: 0 4px;
+  background: var(--red); color: #fff; font-size: 9px; font-weight: 750;
+  display: grid; place-items: center; border: 2px solid #fff;
+}
+
+/* Toast */
+#toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+  max-width: min(92vw, 380px);
+  background: rgba(15, 28, 38, .94); color: #fff;
+  font-size: 12.5px; line-height: 1.4; font-weight: 550;
+  padding: 10px 15px; border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(9, 24, 35, .28);
+  opacity: 0; pointer-events: none; transition: .25s ease; z-index: 99;
+  text-align: center;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Bo'sh holat */
+.empty {
+  text-align: center; padding: 26px 14px;
+  background: #fff; border: 1px dashed var(--line); border-radius: var(--r-md);
+  color: var(--muted); font-size: 12.5px; line-height: 1.5;
+}
+.empty-ico { font-size: 26px; display: block; margin-bottom: 6px; }
+
+/* ============================================================
+   4. RESPONSIV (telefonda to'liq ekran)
+   ============================================================ */
+@media (max-width: 560px) {
+  body { padding: 0; background: var(--bg); }
+  .page { max-width: none; gap: 0; }
+  .phone {
+    border-radius: 0; box-shadow: none;
+    height: auto; flex: 1;
+  }
+  .app { min-height: 0; }
+  .bubble { max-width: 88%; }
+  .kb-btn { padding: 12px; font-size: 14px; }
+  .kb-btn .kb-price { font-size: 13px; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ====================== Telefon ramkasi ====================== -->
+  <div class="phone">
+    <div id="app" class="app"></div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   0. YORDAMCHI FUNKSIYALAR
+   ============================================================ */
+
+/** Raqamni 1 234 567 ko‘rinishida formatlaydi */
+const nf = new Intl.NumberFormat('ru-RU');
+const num = (n) => nf.format(Math.round(n));
+/** Summani "1 234 567 so‘m" ko‘rinishida qaytaradi */
+const sum = (n) => num(n) + ' so‘m';
+
+/** Sanani "25.11.2026, 10:05" ko‘rinishida qaytaradi */
+function fmtDate(iso) {
+  const d = new Date(iso);
+  const p = (v) => String(v).padStart(2, '0');
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Faqat vaqt: "10:05" */
+function fmtTime(iso) {
+  const d = new Date(iso);
+  const p = (v) => String(v).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** HTML uchun xavfsiz matn */
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/** Kichik toast xabari */
+let toastTimer = null;
+function toast(message) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+/* ============================================================
+   1. MA’LUMOTLAR (keyinchalik backendga ko‘chirish uchun asos)
+   ============================================================ */
+
+/** Promo-kodlar = sheriklar. Har bir buyurtmada "manba" shu kod bo‘ladi. */
+const PARTNERS = [
+  { code: 'ALI10', name: 'Ali Valiyev', username: '@ali_shop', share: 0.5 },
+  { code: 'VALI10', name: 'Vali Karimov', username: '@vali_shop', share: 0.5 }
+];
+
+/**
+ * Katalog: kategoriya -> paketlar.
+ * price  — mijoz to‘laydigan narx (so‘m)
+ * cost   — supplier tannarxi (so‘m) => foyda = price - cost
+ */
+const CATEGORIES = [
+  {
+    id: 'pubg', name: 'PUBG Mobile UC', emoji: '🎯',
+    idLabel: 'Player ID', hint: 'Masalan: 5123456789',
+    packages: [
+      { id: 'pubg-60',   name: '60 UC',   price: 13000,   cost: 9600 },
+      { id: 'pubg-325',  name: '325 UC',  price: 60000,   cost: 44000 },
+      { id: 'pubg-660',  name: '660 UC',  price: 115000,  cost: 84000 },
+      { id: 'pubg-1800', name: '1800 UC', price: 285000,  cost: 208000 },
+      { id: 'pubg-3850', name: '3850 UC', price: 590000,  cost: 432000 },
+      { id: 'pubg-8100', name: '8100 UC', price: 1190000, cost: 872000 }
+    ]
+  },
+  {
+    id: 'premium', name: 'Telegram Premium', emoji: '💎',
+    idLabel: 'Telegram username', hint: 'Masalan: @username',
+    packages: [
+      { id: 'tg-3',  name: '3 oy',  price: 175000, cost: 123000 },
+      { id: 'tg-6',  name: '6 oy',  price: 235000, cost: 166000 },
+      { id: 'tg-12', name: '12 oy', price: 425000, cost: 300000 }
+    ]
+  },
+  {
+    id: 'ff', name: 'Free Fire', emoji: '🔥',
+    idLabel: 'Player ID', hint: 'Masalan: 123456789',
+    packages: [
+      { id: 'ff-115',  name: '115 olmos',  price: 15000,  cost: 11000 },
+      { id: 'ff-310',  name: '310 olmos',  price: 39000,  cost: 28400 },
+      { id: 'ff-620',  name: '620 olmos',  price: 76000,  cost: 55500 },
+      { id: 'ff-1240', name: '1240 olmos', price: 149000, cost: 109000 }
+    ]
+  },
+  {
+    id: 'steam', name: 'Steam Wallet', emoji: '🎮',
+    idLabel: '', hint: '',
+    packages: [
+      { id: 'steam-5',  name: '$5',  price: 79000,  cost: 58000 },
+      { id: 'steam-10', name: '$10', price: 152000, cost: 111000 },
+      { id: 'steam-20', name: '$20', price: 298000, cost: 218000 },
+      { id: 'steam-50', name: '$50', price: 735000, cost: 538000 }
+    ]
+  },
+  {
+    id: 'ml', name: 'Mobile Legends', emoji: '⚔️',
+    idLabel: 'Player ID', hint: 'Masalan: 987654321',
+    packages: [
+      { id: 'ml-86',  name: '86 olmos',  price: 22000,  cost: 16000 },
+      { id: 'ml-172', name: '172 olmos', price: 43000,  cost: 31400 },
+      { id: 'ml-257', name: '257 olmos', price: 64000,  cost: 46800 },
+      { id: 'ml-706', name: '706 olmos', price: 168000, cost: 123000 }
+    ]
+  },
+  {
+    id: 'roblox', name: 'Roblox', emoji: '🟥',
+    idLabel: 'Roblox username', hint: 'Masalan: roblox_user',
+    packages: [
+      { id: 'rbx-400',  name: '400 Robux',  price: 59000,  cost: 43000 },
+      { id: 'rbx-800',  name: '800 Robux',  price: 115000, cost: 84000 },
+      { id: 'rbx-1700', name: '1700 Robux', price: 235000, cost: 172000 }
+    ]
+  }
+];
+
+/**
+ * Boshlang‘ich (bozor) narxlar zaxira nusxasi.
+ * "↺ Boshlang‘ich narxlar" tugmasi shu qiymatlarni qaytaradi.
+ */
+const DEFAULT_PRICES = (() => {
+  const map = {};
+  CATEGORIES.forEach((cat) => cat.packages.forEach((p) => {
+    map[p.id] = { price: p.price, cost: p.cost };
+  }));
+  return map;
+})();
+
+/** Narxlar localStorage’da saqlanadi — sahifa yangilanganda yo‘qolmaydi */
+const PRICE_KEY = 'tg-shop-prices-v1';
+
+/** Narxlarga o‘zgartirish kiritish (faqat musbat/to‘g‘ri qiymatlar) */
+function applyPrices(map) {
+  CATEGORIES.forEach((cat) => cat.packages.forEach((pkg) => {
+    const v = map[pkg.id];
+    if (!v) return;
+    if (Number.isFinite(v.price) && v.price > 0) pkg.price = Math.round(v.price);
+    if (Number.isFinite(v.cost) && v.cost >= 0) pkg.cost = Math.round(v.cost);
+  }));
+}
+
+/** Saqlangan narxlarni yuklash (xato bo‘lsa — jimgina e’tiborsiz qoldiramiz) */
+function loadSavedPrices() {
+  try {
+    const raw = localStorage.getItem(PRICE_KEY);
+    if (!raw) return;
+    const map = JSON.parse(raw);
+    if (map && typeof map === 'object') applyPrices(map);
+  } catch (e) {
+    /* localStorage mavjud bo‘lmasa ham prototip ishlayveradi */
+  }
+}
+
+loadSavedPrices();
+
+/* ---------- Narxlar sinxroni: serverdagi umumiy baza ---------- */
+const PRICES_API = '/api/prices';
+const SYNC_POLL_MS = 60000;
+let pricesDirty = false;
+
+/** Narxlarni localStorage'ga zaxira nusxa qilib qo‘yamiz (oflayn uchun) */
+function cachePrices(map) {
+  try {
+    localStorage.setItem(PRICE_KEY, JSON.stringify(map));
+  } catch (e) {
+    /* localStorage yo‘q bo‘lsa ham davom etamiz */
+  }
+}
+
+/** Serverdan kelgan narxlar joriy narxlardan farq qiladimi? */
+function pricesEqual(map) {
+  return CATEGORIES.every((cat) => cat.packages.every((pkg) => {
+    const v = map[pkg.id];
+    if (!v) return true; // bazada yo‘q paket o‘zgarmaydi
+    return Math.round(Number(v.price)) === pkg.price && Math.round(Number(v.cost)) === pkg.cost;
+  }));
+}
+
+/** Ekranni avtomatik qayta chizish xavfsizmi? (yozilayotgan maydonlarni yo‘qotmaslik uchun) */
+function canAutoRender() {
+  if (state.tab === 'shop') return ['catalog', 'product', 'orders', 'profile'].indexOf(state.shopScreen) !== -1;
+  return state.adminScreen === 'prices' && !pricesDirty;
+}
+
+/** Narxlarni serverdan olish */
+async function refreshPrices(opts) {
+  const quiet = !!(opts && opts.quiet);
+  try {
+    const res = await fetch(PRICES_API, { headers: { accept: 'application/json' }, cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const map = (data && data.prices) || {};
+    const changed = !pricesEqual(map);
+
+    applyPrices(map);
+    if (changed) cachePrices(map);
+    state.sync.online = true;
+    state.sync.updatedAt = data.updatedAt || null;
+    state.sync.note = '';
+
+    if (changed) {
+      if (!quiet) toast('☁️ Narxlar umumiy bazadan yangilandi');
+      if (canAutoRender()) render();
+    }
+  } catch (e) {
+    state.sync.online = false;
+    state.sync.note = 'Serverga ulanmadi — narxlar shu qurilmada saqlanadi.';
+    if (state.adminScreen === 'prices' && !pricesDirty) render();
+  }
+}
+
+/** Kategoriyani id bo‘yicha topish */
+const findCat = (id) => CATEGORIES.find((c) => c.id === id);
+
+/** Paketni id bo‘yicha topish: { cat, pkg } */
+function findPkg(id) {
+  for (const cat of CATEGORIES) {
+    const pkg = cat.packages.find((p) => p.id === id);
+    if (pkg) return { cat, pkg };
+  }
+  return null;
+}
+
+/** Buyurtmalar serverdan keladi. status: 'pending' | 'delivered' | 'rejected' */
+let ORDERS = [];
+
+/** Xarajatlar. type: 'Reklama' | 'Qaytarish' */
+let EXPENSES = [];
+
+/* ---------- Ilova holati ---------- */
+const state = {
+  tab: 'shop',              // 'shop' | 'admin'
+
+  // Sotuv boti
+  shopScreen: 'catalog',    // catalog | product | order | payment | status | orders | profile
+  categoryId: null,
+  packageId: null,
+  playerId: '',
+  promo: '',
+  receipt: null,            // { name, url }
+  orderId: null,            // joriy buyurtma raqami
+  region: '',               // PUBG / Free Fire regioni
+  contact: '',              // mijoz bilan aloqa
+  me: null,                 // Telegram foydalanuvchisi (faqat ko‘rsatish uchun)
+  clientOrderId: '',        // takroriy yuborishdan himoya
+  pay: null,                // to‘lov kartasi { card, name }, serverdan
+  adminToken: null,         // owner sessiyasi (faqat xotirada)
+  remote: null,             // serverdagi buyurtmalar, balans
+
+  // Admin boti
+  adminScreen: 'dashboard', // dashboard | orders | profit | partners
+  role: null,               // 'owner' | 'viewer'
+  userId: null,
+  orderFilter: 'all',       // all | pending | delivered | rejected
+  partnerFilter: 'all',     // all | ALI10 | VALI10
+
+  // Narxlar sinxroni (umumiy baza)
+  adminPricesPin: '',       // PIN faqat shu sessiyada xotirada saqlanadi
+  sync: { online: null, updatedAt: null, saving: false, note: '' }
+};
+
+/* ============================================================
+   2. HISOB-KITOBLAR (sof foyda)
+   ============================================================ */
+
+/** Davr boshlanish sanasi */
+function periodStart(period) {
+  const now = new Date();
+  const start = new Date(now);
+  if (period === 'today') {
+    start.setHours(0, 0, 0, 0);
+  } else if (period === 'week') {
+    const dow = (now.getDay() + 6) % 7; // dushanba = 0
+    start.setDate(now.getDate() - dow);
+    start.setHours(0, 0, 0, 0);
+  } else if (period === 'month') {
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+  } else {
+    start.setFullYear(2000, 0, 1);
+  }
+  return start;
+}
+
+/** Davr uchun moliyaviy ko‘rsatkichlar: tushum, tannarx, reklama, qaytarish, sof foyda */
+function profitStats(period) {
+  const start = periodStart(period);
+
+  const delivered = ORDERS.filter(
+    (o) => o.status === 'delivered' && new Date(o.deliveredAt || o.created) >= start
+  );
+
+  const revenue = delivered.reduce((s, o) => s + o.price, 0);
+  const cost = delivered.reduce((s, o) => s + o.cost, 0);
+
+  const exps = EXPENSES.filter((e) => new Date(e.date) >= start);
+  const ads = exps.filter((e) => e.type === 'Reklama').reduce((s, e) => s + e.amount, 0);
+  const refunds = exps.filter((e) => e.type === 'Qaytarish').reduce((s, e) => s + e.amount, 0);
+
+  return {
+    orders: delivered.length,
+    revenue,
+    cost,
+    ads,
+    refunds,
+    net: revenue - cost - ads - refunds
+  };
+}
+
+/** Buyurtmalar holati bo‘yicha umumiy soni */
+function orderCounts() {
+  return {
+    total: ORDERS.length,
+    pending: ORDERS.filter((o) => o.status === 'pending').length,
+    delivered: ORDERS.filter((o) => o.status === 'delivered').length,
+    rejected: ORDERS.filter((o) => o.status === 'rejected').length
+  };
+}
+
+/**
+ * Bitta promo-kod (sherik) bo‘yicha hisobot.
+ * Reklama va qaytarish xarajatlari tushum ulushiga mutanosib taqsimlanadi.
+ */
+function partnerStats(code) {
+  const delivered = ORDERS.filter((o) => o.status === 'delivered' && o.code === code);
+  const revenue = delivered.reduce((s, o) => s + o.price, 0);
+  const cost = delivered.reduce((s, o) => s + o.cost, 0);
+
+  const totalRevenue = ORDERS
+    .filter((o) => o.status === 'delivered')
+    .reduce((s, o) => s + o.price, 0);
+
+  const share = totalRevenue > 0 ? revenue / totalRevenue : 0;
+
+  const allAds = EXPENSES.filter((e) => e.type === 'Reklama').reduce((s, e) => s + e.amount, 0);
+  const allRefunds = EXPENSES.filter((e) => e.type === 'Qaytarish').reduce((s, e) => s + e.amount, 0);
+
+  const ads = Math.round(allAds * share);
+  const refunds = Math.round(allRefunds * share);
+  const net = Math.round(revenue - cost - ads - refunds);
+
+  const partner = PARTNERS.find((p) => p.code === code);
+
+  return {
+    code,
+    name: partner ? partner.name : 'Promo-siz (organik)',
+    share: partner ? partner.share : 0,
+    orders: delivered.length,
+    allOrders: ORDERS.filter((o) => o.code === code).length,
+    revenue,
+    cost,
+    ads,
+    refunds,
+    net,
+    cut: partner ? Math.round(net * partner.share) : 0
+  };
+}
+
+/* ============================================================
+   3. RENDER — umumiy
+   ============================================================ */
+
+const app = document.getElementById('app');
+let shownStatus = null; // holat ekranida oxirgi ko‘rsatilgan status (sinxronizatsiya uchun)
+
+function render() {
+  app.innerHTML = state.tab === 'shop' ? renderShop() : renderAdmin();
+
+}
+
+/* ============================================================
+   4. SOTUV BOTI — EKRANLAR
+   ============================================================ */
+
+function renderShop() {
+  const withNav = ['catalog', 'product', 'orders', 'profile'].indexOf(state.shopScreen) !== -1;
+  return `<div class="screen">${shopHeader()}<div class="tg-body shop-bg">${shopBody()}</div>${withNav ? shopNav() : ''}</div>`;
+}
+
+const meName = () => (state.me ? [state.me.first_name, state.me.last_name].filter(Boolean).join(' ') || 'Mehmon' : 'Mehmon');
+
+/** Telegram rasmi; yuklanmasa ism bosh harfi qoladi */
+function avatarHTML(cls) {
+  const photo = state.me && /^https:\/\//.test(state.me.photo_url || '') ? state.me.photo_url : '';
+  const letter = state.me ? esc(Array.from(meName())[0].toUpperCase()) : '👤';
+  return `<div class="${cls}">${letter}${photo ? `<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</div>`;
+}
+
+/** Yuqori panel: bosh sahifada foydalanuvchi, ichki ekranlarda orqaga tugmasi */
+function shopHeader() {
+  const titles = { product: 'Paketlar', order: 'Buyurtma', payment: 'To‘lov', status: 'Buyurtma holati', orders: 'Buyurtmalarim', profile: 'Profil' };
+  const isHome = state.shopScreen === 'catalog';
+  const isTab = state.shopScreen === 'orders' || state.shopScreen === 'profile';
+  return `
+    <header class="tg-top">
+      ${isHome
+        ? `<button class="tg-title-wrap who" data-action="shop-profile">${avatarHTML('avatar')}
+            <span><span class="tg-title" style="display:block">${state.me ? 'Salom, ' + esc(state.me.first_name || '') : 'UC Shop'}</span>
+            <span class="tg-sub">${state.me && state.me.username ? '@' + esc(state.me.username) : 'Raqamli tovarlar do‘koni'}</span></span></button>`
+        : `${isTab ? '' : '<button class="icon-btn" data-action="shop-back" aria-label="Orqaga">‹</button>'}
+            <div class="tg-title-wrap"><div class="tg-title">${titles[state.shopScreen] || 'UC Shop'}</div></div>`}
+      ${state.role ? '<button class="icon-btn" data-action="tab" data-id="admin" title="Admin panel" aria-label="Admin panel">🔐</button>' : ''}
+    </header>`;
+}
+
+function shopNav() {
+  const current = state.shopScreen === 'product' ? 'catalog' : state.shopScreen;
+  return `<nav class="nav shop-nav">${[['catalog', 'shop-catalog', '🛍', 'Do‘kon'], ['orders', 'shop-orders', '📦', 'Buyurtmalarim'], ['profile', 'shop-profile', '👤', 'Profil']]
+    .map(([id, action, ico, label]) => `
+      <button class="nav-btn ${current === id ? 'is-active' : ''}" data-action="${action}"><span class="nav-ico">${ico}</span>${label}</button>`).join('')}
+  </nav>`;
+}
+
+/** Joriy sotuv ekranining ichki qismi */
+function shopBody() {
+  switch (state.shopScreen) {
+    case 'product': return shopProduct();
+    case 'order': return shopOrder();
+    case 'payment': return shopPayment();
+    case 'status': return shopStatus();
+    case 'orders': return shopOrders();
+    case 'profile': return shopProfile();
+    default: return shopCatalog();
+  }
+}
+
+/* ---------- Bosh sahifa ---------- */
+function shopCatalog() {
+  const cards = CATEGORIES.map((cat) => `
+      <button class="cat-card" data-action="shop-cat" data-id="${cat.id}">
+        <span class="cc-art art-${cat.id}">${cat.emoji}</span>
+        <span class="cc-name">${cat.name}</span>
+        <span class="cc-from">${sum(Math.min(...cat.packages.map((p) => p.price)))} dan</span>
+      </button>`).join('');
+
+  return `
+    <div class="hero">
+      <h2>O‘yin valyutasi va obunalar</h2>
+      <p>Paketni tanlang, kartaga to‘lang va chekni yuboring. Admin tekshirib, buyurtmani bajaradi.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><span>🛒</span>Tanlang</div>
+      <div class="step"><span>💳</span>To‘lang</div>
+      <div class="step"><span>✅</span>Qabul qiling</div>
+    </div>
+    <div class="shop-title">Kategoriyalar</div>
+    <div class="cat-grid">${cards}</div>`;
+}
+
+/* ---------- Mahsulot paketlari ---------- */
+function shopProduct() {
+  const cat = findCat(state.categoryId);
+  if (!cat) return emptyState('Kategoriya topilmadi');
+
+  const packs = cat.packages.map((p) => `
+    <button class="pack" data-action="shop-pkg" data-id="${p.id}">
+      <span class="pk-emoji">${cat.emoji}</span>
+      <span class="pk-name">${p.name}</span>
+      <span class="pk-price">${sum(p.price)}</span>
+    </button>`).join('');
+
+  return `
+    <div class="prod-head">
+      <span class="cc-art art-${cat.id}">${cat.emoji}</span>
+      <div><b>${cat.name}</b><small>Narxlar so‘mda. Paketni tanlang.</small></div>
+    </div>
+    <div class="shop-title">Paketlar</div>
+    <div class="pack-grid">${packs}</div>`;
+}
+
+/* ---------- Buyurtmalarim va profil ---------- */
+const myOrders = () => ORDERS.filter((o) => o.remote).sort((a, b) => new Date(b.created) - new Date(a.created));
+
+const SHORT_STATUS = { queued: 'Yuborilmoqda', pending: 'Tekshirilmoqda', processing: 'Yetkazilmoqda', completed: 'Yetkazildi', failed: 'Yetkazilmadi', rejected: 'Rad etildi', error: 'Qabul qilinmadi' };
+
+function myOrderRow(o) {
+  const cat = findCat(o.categoryId) || { emoji: '📦' };
+  const cls = o.status === 'delivered' ? 'delivered' : o.status === 'rejected' ? 'rejected' : 'pending';
+  return `
+    <button class="shop-card my-order" data-action="my-order" data-id="${esc(o.id)}">
+      <span class="cc-art art-${esc(o.categoryId)}">${cat.emoji}</span>
+      <span class="mo-main"><b>${esc(o.item)}</b><small>${esc(o.category)} · ${fmtDate(o.created)}</small></span>
+      <span class="mo-side">${sum(o.price)}<span class="badge ${cls}">${SHORT_STATUS[o.remote.status]}</span></span>
+    </button>`;
+}
+
+function shopOrders() {
+  const list = myOrders();
+  return list.length
+    ? list.map(myOrderRow).join('')
+    : `${emptyState('Hali buyurtma yo‘q')}<button class="btn btn-primary w-full" data-action="shop-catalog" style="margin-top:10px">🛍 Do‘konga o‘tish</button>`;
+}
+
+function shopProfile() {
+  const list = myOrders();
+  const done = list.filter((o) => o.status === 'delivered');
+  return `
+    <div class="shop-card me">
+      ${avatarHTML('me-avatar')}
+      <div class="me-name">${esc(meName())}</div>
+      <div class="me-user">${state.me
+        ? (state.me.username ? '@' + esc(state.me.username) : 'Telegram foydalanuvchisi')
+        : 'Akkauntingiz ko‘rinishi uchun do‘konni Telegram botdan oching'}</div>
+      ${state.me ? `<button class="me-id" data-action="copy-id">ID: ${esc(state.me.id)} 📋</button>` : ''}
+    </div>
+    <div class="me-stats">
+      <div><b>${list.length}</b>Buyurtma</div>
+      <div><b>${done.length}</b>Yetkazilgan</div>
+      <div><b>${num(done.reduce((s, o) => s + o.price, 0))}</b>so‘m xarid</div>
+    </div>
+    <div class="shop-title">Oxirgi buyurtmalar</div>
+    ${list.length ? list.slice(0, 3).map(myOrderRow).join('') : emptyState('Hali buyurtma yo‘q')}
+    ${SUPPORT_USERNAME ? '<button class="btn btn-ghost w-full" data-action="shop-support">💬 Qo‘llab-quvvatlash</button>' : ''}`;
+}
+
+/* ---------- 4) Buyurtma ekrani (Player ID / username) ---------- */
+function shopOrder() {
+  const found = findPkg(state.packageId);
+  if (!found) return emptyState('Paket topilmadi');
+  const { cat, pkg } = found;
+
+  return `
+    <div class="msg bot">
+      <div class="bubble">
+        <span class="bubble-title">Sizning tanlovingiz</span>
+        ${cat.emoji} <b>${cat.name}</b> — <b>${pkg.name}</b><br>
+        Narx: <b style="color:var(--blue)">${sum(pkg.price)}</b>
+      </div>
+    </div>
+
+    <div class="msg bot">
+      <div class="bubble">
+        ${REGIONS[cat.id] ? `<label class="field-label" for="region">Region</label>
+        <select id="region" class="field">${REGIONS[cat.id].map(([v, l]) =>
+          `<option value="${v}" ${v === state.region ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
+
+        ${cat.idLabel ? `<label class="field-label" for="playerId">${cat.idLabel}</label>
+        <input id="playerId" class="field" placeholder="${esc(cat.hint)}" value="${esc(state.playerId)}"
+               autocomplete="off" spellcheck="false">` : '<p class="tiny">Steam gift karta kodi shu yerda chiqadi — login kerak emas.</p>'}
+
+        <label class="field-label" for="contact">Aloqa uchun telefon yoki @username</label>
+        <input id="contact" class="field" placeholder="+998 90 123 45 67" value="${esc(state.contact)}" autocomplete="off">
+
+        <label class="field-label" for="promo">Promo-kod (manba) <span class="muted">— ixtiyoriy</span></label>
+        <input id="promo" class="field" placeholder="ALI10 yoki VALI10" value="${esc(state.promo)}"
+               autocomplete="off" spellcheck="false">
+
+        <div class="form-err" id="orderErr"></div>
+
+        <div class="btn-row">
+          <button class="btn btn-ghost" data-action="shop-back">‹ Orqaga</button>
+          <button class="btn btn-primary" data-action="shop-order-submit">Buyurtma berish</button>
+        </div>
+        <p class="tiny" style="color:#9aabb8">Keyingi qadamda to‘lov chekini yuborasiz.</p>
+      </div>
+    </div>`;
+}
+
+/* ---------- 5) To‘lov ekrani ---------- */
+function shopPayment() {
+  const found = findPkg(state.packageId);
+  if (!found) return emptyState('Paket topilmadi');
+  const { pkg } = found;
+  if (!state.pay) return emptyState('To‘lov kartasi hali kiritilmagan. Keyinroq urinib ko‘ring.');
+
+  const receiptHTML = state.receipt
+    ? `<div class="receipt-zone" data-action="receipt-pick">
+         ${state.receipt.url
+            ? `<img class="rz-img" src="${state.receipt.url}" alt="Chek">`
+            : `<div class="rz-icon">🧾</div>`}
+         <div class="rz-ok">✅ Chek tanlandi</div>
+         <div class="rz-file">${esc(state.receipt.name)}</div>
+         <div class="rz-sub">Boshqa rasm tanlash uchun bosing</div>
+       </div>`
+    : `<div class="receipt-zone" data-action="receipt-pick">
+         <div class="rz-icon">📤</div>
+         <div class="rz-title">Chekni yuklang</div>
+         <div class="rz-sub">Skrinshot yoki rasm (JPG, PNG)</div>
+       </div>`;
+
+  return `
+    <div class="msg bot">
+      <div class="bubble" style="max-width:100%">
+        <span class="bubble-title">💳 To‘lov ma’lumotlari</span>
+        Quyidagi kartaga <b>${sum(pkg.price)}</b> o‘tkazing va chekni yuboring.
+
+        <div class="pay-card">
+          <div class="pay-row"><span>Karta raqami</span><b class="mono">${esc(state.pay.card)}</b></div>
+          <div class="pay-row"><span>Qabul qiluvchi</span><b>${esc(state.pay.name)}</b></div>
+          <div class="pay-row"><span>To‘lov summasi</span><b class="pay-amount">${sum(pkg.price)}</b></div>
+          <button class="btn btn-ghost btn-sm" data-action="copy-card">📋 Kartani nusxalash</button>
+        </div>
+
+        ${receiptHTML}
+        <input type="file" id="receiptInput" accept="image/*" hidden>
+
+        <button class="btn btn-primary w-full" data-action="shop-pay-submit" ${state.receipt ? '' : 'disabled'}
+                style="margin-top:10px">✅ Chek yuborish</button>
+        <p class="tiny" style="color:#9aabb8">To‘lovni 15 daqiqa ichida amalga oshiring. Chek admin tomonidan tekshiriladi.</p>
+      </div>
+    </div>
+`;
+}
+
+/* ---------- 6) Holat ekrani ---------- */
+function shopStatus() {
+  const order = ORDERS.find((o) => o.id === state.orderId);
+  if (!order) return emptyState('Buyurtma topilmadi');
+
+  shownStatus = order.status; // sinxronizatsiya uchun eslab qolamiz
+
+  const meta = {
+    pending: {
+      emoji: '⏳', cls: 'is-pending', title: 'To‘lov tekshirilmoqda…',
+      text: 'Chekingiz admin tomonidan tekshirilmoqda. Odatda 5–15 daqiqa ichida tasdiqlanadi.'
+    },
+    delivered: {
+      emoji: '✅', cls: 'is-done', title: 'Yetkazildi',
+      text: 'Buyurtmangiz muvaffaqiyatli yetkazildi. Xaridingiz uchun rahmat!'
+    },
+    rejected: {
+      emoji: '✖', cls: 'is-rejected', title: 'Rad etildi',
+      text: 'To‘lov cheki tasdiqlanmadi. Iltimos, qo‘llab-quvvatlash xizmatiga murojaat qiling.'
+    }
+  }[order.status] || { emoji: 'ℹ️', cls: '', title: 'Holat', text: '' };
+
+  if (order.remote) Object.assign(meta, remoteMeta(order));
+
+  // Timeline qadamlari
+  const steps = [
+    { title: 'Buyurtma qabul qilindi', sub: fmtDate(order.created), state: 'done' },
+    {
+      title: 'To‘lov tekshirildi',
+      sub: order.status === 'pending' ? 'Admin tekshiruvi davom etmoqda…'
+         : order.status === 'delivered' ? 'Chek tasdiqlandi' : 'Chek tasdiqlanmadi',
+      state: order.status === 'pending' ? 'active' : order.status === 'delivered' ? 'done' : 'fail'
+    },
+    {
+      title: 'Yetkazildi',
+      sub: order.status === 'delivered'
+        ? fmtDate(order.deliveredAt || order.created)
+        : order.status === 'rejected' ? 'Bekor qilindi' : 'Kutilmoqda',
+      state: order.status === 'delivered' ? 'done' : 'todo'
+    }
+  ];
+
+  if (order.remote) remoteSteps(order, steps);
+  const timeline = steps.map((s) => `
+    <div class="tl-step ${s.state === 'done' ? 'done' : ''} ${s.state === 'active' ? 'active' : ''} ${s.state === 'fail' ? 'fail' : ''}">
+      <div class="tl-dot">${s.state === 'done' ? '✓' : s.state === 'active' ? '•' : s.state === 'fail' ? '✕' : '•'}</div>
+      <div class="tl-body">
+        <div class="tl-title">${s.title}</div>
+        <div class="tl-sub">${s.sub}</div>
+      </div>
+    </div>`).join('');
+
+  const actions = order.status === 'pending'
+    ? `<div class="btn-row">
+         <button class="btn btn-ghost" data-action="shop-catalog">🛒 Katalog</button>
+         <button class="btn btn-primary" data-action="shop-status-refresh">🔄 Holatni yangilash</button>
+       </div>`
+    : order.status === 'delivered'
+      ? `<div class="btn-row">
+           <button class="btn btn-ghost" data-action="shop-home">⌂ Bosh sahifa</button>
+           <button class="btn btn-primary" data-action="shop-catalog">🛒 Yangi xarid</button>
+         </div>`
+      : `<div class="btn-row">
+           <button class="btn btn-ghost" data-action="shop-catalog">🛒 Katalog</button>
+           ${order.remote
+             ? '<button class="btn btn-primary" data-action="shop-support">💬 Qo‘llab-quvvatlash</button>'
+             : '<button class="btn btn-primary" data-action="shop-retry">🔁 Qayta urinish</button>'}
+         </div>`;
+
+  return `
+    <div class="status-hero ${meta.cls}">
+      <div class="status-emoji">${meta.emoji}</div>
+      <div class="status-title">${meta.title}</div>
+      <div class="status-text">${meta.text}</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-row"><span>Buyurtma</span><b>#${order.id}</b></div>
+      <div class="info-row"><span>Mahsulot</span><b>${esc(order.item)}</b></div>
+      <div class="info-row"><span>Kategoriya</span><b>${esc(order.category)}</b></div>
+      <div class="info-row"><span>Hisob</span><b>${esc(order.playerId || '—')}</b></div>
+      <div class="info-row"><span>Manba</span><b>${esc(order.code)}</b></div>
+      <div class="info-row total"><span>Summa</span><b>${sum(order.price)}</b></div>
+    </div>
+
+    ${remoteCodes(order)}
+
+    <div class="info-card">
+      <div class="timeline">${timeline}</div>
+    </div>
+
+    ${order.status === 'pending'
+      ? `<p class="tiny" style="color:#9aabb8;text-align:center;margin:12px 4px 0">
+           Admin botda buyurtma tasdiqlangach bu ekran avtomatik yangilanadi.
+         </p>`
+      : ''}
+
+    ${actions}`;
+}
+
+function emptyState(text) {
+  return `<div class="empty"><span class="empty-ico">🗂</span>${esc(text)}</div>`;
+}
+
+/* ============================================================
+   5. ADMIN BOTI — EKRANLAR
+   ============================================================ */
+
+function renderAdmin() {
+  if (!state.role) return `<div class="screen">${adminLogin()}</div>`;
+
+  const screens = {
+    dashboard: adminDashboard,
+    orders: adminOrders,
+    profit: adminProfit,
+    partners: adminPartners,
+    prices: adminPrices
+  };
+  const body = (screens[state.adminScreen] || adminDashboard)();
+  return `<div class="screen">${body}</div>`;
+}
+
+/** Admin yuqori paneli */
+function adminHeader(title, sub) {
+  const isOwner = state.role === 'owner';
+  return `
+    <header class="admin-top">
+      <div class="at-title-wrap">
+        <div class="at-title">${esc(title)}</div>
+        <div class="at-sub">${esc(sub)}</div>
+      </div>
+      <span class="spacer"></span>
+      <span class="role-chip ${isOwner ? '' : 'viewer'}">${isOwner ? '👑 owner' : '👁 viewer'}</span>
+      ${TG_INIT
+        ? '<button class="icon-btn ghost" data-action="tab" data-id="shop">🛒 Do‘kon</button>'
+        : '<button class="icon-btn ghost" data-action="admin-logout">Chiqish</button>'}
+    </header>`;
+}
+
+/** Pastki navigatsiya */
+function adminNav() {
+  const items = [
+    { id: 'dashboard', ico: '📊', label: 'Bosh sahifa' },
+    { id: 'orders', ico: '📦', label: 'Buyurtmalar' },
+    { id: 'profit', ico: '💰', label: 'Sof foyda' },
+    { id: 'partners', ico: '🤝', label: 'Sheriklar' },
+    { id: 'prices', ico: '🏷', label: 'Narxlar' }
+  ];
+  const pending = ORDERS.filter((o) => o.status === 'pending').length;
+
+  return `<nav class="nav">
+    ${items.map((it) => `
+      <button class="nav-btn ${state.adminScreen === it.id ? 'is-active' : ''}" data-action="admin-nav" data-id="${it.id}">
+        <span class="nav-ico">${it.ico}</span>
+        ${it.label}
+        ${it.id === 'orders' && pending ? `<span class="nav-dot">${pending}</span>` : ''}
+      </button>`).join('')}
+  </nav>`;
+}
+
+/* ---------- 1) Kirish ekrani (whitelist) ---------- */
+function adminLogin() {
+  return `
+    <header class="admin-top">
+      <div class="at-title-wrap">
+        <div class="at-title">Admin bot</div>
+        <div class="at-sub">Faqat ruxsat berilgan foydalanuvchilar</div>
+      </div>
+      <span class="spacer"></span>
+      <span class="role-chip">🔒 himoyalangan</span>
+    </header>
+
+    <div class="login-wrap">
+      <div class="login-ico">🛡</div>
+      <div class="login-title">Admin panelga kirish</div>
+      <div class="login-sub">Telegramda admin akkauntingiz bilan kirsangiz, panel o‘zi ochiladi. Brauzerda PIN kiriting.</div>
+
+      <div>
+        <label class="field-label" for="adminPin">PIN</label>
+        <input id="adminPin" class="field" type="password" inputmode="numeric" autocomplete="off">
+      </div>
+
+      <button class="btn btn-primary w-full" data-action="admin-login">Kirish →</button>
+      <button class="btn btn-ghost w-full" data-action="tab" data-id="shop">🛒 Do‘konga qaytish</button>
+    </div>`;
+}
+
+/* ---------- 2) Dashboard ---------- */
+function adminDashboard() {
+  const today = profitStats('today');
+  const week = profitStats('week');
+  const month = profitStats('month');
+  const c = orderCounts();
+
+  const pending = ORDERS
+    .filter((o) => o.status === 'pending')
+    .sort((a, b) => new Date(b.created) - new Date(a.created))
+    .slice(0, 2)
+    .map((o) => orderCard(o))
+    .join('');
+
+  return `
+    ${adminHeader('Bosh sahifa', 'Umumiy ko‘rsatkichlar')}
+    <div class="admin-body">
+
+      <section class="hero-card">
+        <div class="hero-label">Bugungi sof foyda</div>
+        <div class="hero-value">${sum(today.net)}</div>
+        <div class="hero-sub">
+          Tushum ${sum(today.revenue)} · xarajat ${sum(today.cost + today.ads + today.refunds)}
+        </div>
+        <div class="hero-split">
+          <div><span>Hafta</span><b class="${week.net < 0 ? 'neg' : ''}">${sum(week.net)}</b></div>
+          <div><span>Oy</span><b class="${month.net < 0 ? 'neg' : ''}">${sum(month.net)}</b></div>
+        </div>
+      </section>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-num">${c.total}</div><div class="stat-lbl">Jami buyurtmalar</div></div>
+        <div class="stat warn"><div class="stat-num">${c.pending}</div><div class="stat-lbl">Kutilayotgan</div></div>
+        <div class="stat ok"><div class="stat-num">${c.delivered}</div><div class="stat-lbl">Yetkazilgan</div></div>
+        <div class="stat bad"><div class="stat-num">${c.rejected}</div><div class="stat-lbl">Rad etilgan</div></div>
+      </div>
+
+      <div class="sec-head">
+        <span class="sec-title">Kutilayotgan buyurtmalar</span>
+        <button class="sec-link" data-action="admin-nav" data-id="orders">Barchasi →</button>
+      </div>
+
+      ${pending || `<div class="empty"><span class="empty-ico">✅</span>Kutilayotgan buyurtma yo‘q</div>`}
+
+      ${state.role === 'viewer'
+        ? `<div class="viewer-note">👁 Siz viewer rolidasiz: hisobotlarni ko‘rasiz, buyurtmalarni tasdiqlay olmaysiz.</div>`
+        : ''}
+    </div>
+    ${adminNav()}`;
+}
+
+/* ---------- 3) Buyurtmalar ro‘yxati ---------- */
+function adminOrders() {
+  const filters = [
+    { id: 'all', label: 'Barchasi' },
+    { id: 'pending', label: 'Kutilmoqda' },
+    { id: 'delivered', label: 'Yetkazilgan' },
+    { id: 'rejected', label: 'Rad etilgan' }
+  ];
+
+  const list = ORDERS
+    .filter((o) => state.orderFilter === 'all' || o.status === state.orderFilter)
+    .sort((a, b) => new Date(b.created) - new Date(a.created));
+
+  const chips = filters.map((f) => `
+    <button class="chip ${state.orderFilter === f.id ? 'is-active' : ''}" data-action="order-filter" data-id="${f.id}">
+      ${f.label}
+    </button>`).join('');
+
+  return `
+    ${adminHeader('Buyurtmalar', `${list.length} ta buyurtma · ${ORDERS.length} jami`)}
+    <div class="admin-body">
+      ${serverOrdersCard()}
+      <div class="chips">${chips}</div>
+
+      ${state.role === 'viewer'
+        ? `<div class="viewer-note">👁 Viewer rejimi: tasdiqlash va rad etish tugmalari ko‘rinmaydi.</div>`
+        : ''}
+
+      ${list.length
+        ? list.map((o) => orderCard(o)).join('')
+        : `<div class="empty"><span class="empty-ico">🗂</span>Bu filtr bo‘yicha buyurtma yo‘q</div>`}
+    </div>
+    ${adminNav()}`;
+}
+
+/** Bitta buyurtma kartochkasi (owner uchun action tugmalari bilan) */
+function orderCard(o) {
+  const badge = {
+    pending: '<span class="badge pending">⏳ Kutilmoqda</span>',
+    delivered: '<span class="badge delivered">✅ Yetkazildi</span>',
+    rejected: '<span class="badge rejected">✖ Rad etilgan</span>'
+  }[o.status];
+
+  return `
+    <div class="order-card">
+      <div class="oc-top">
+        <span class="oc-id">#${o.id}</span>
+        ${badge}
+      </div>
+      <div class="oc-title">${esc(o.item)} <span class="oc-cat">· ${esc(o.category)}</span></div>
+      <div class="oc-meta">${esc(o.customer)} · ${esc(o.username)}</div>
+      <div class="oc-meta">Hisob: <b>${esc(o.playerId || '—')}</b> · Manba: <b>${esc(o.code)}</b></div>
+      <div class="oc-bottom">
+        <span class="oc-price">${sum(o.price)}</span>
+        <span class="oc-date">${fmtDate(o.created)}</span>
+      </div>
+      ${o.server ? serverOrderInfo(o) : ''}
+    </div>`;
+}
+
+/* ---------- 4) Sof foyda hisobi ---------- */
+function adminProfit() {
+  const p = profitStats('all');
+  const margin = p.revenue > 0 ? Math.max(0, Math.min(100, (p.net / p.revenue) * 100)) : 0;
+
+  const expenses = EXPENSES
+    .slice()
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .map((e) => `
+      <div class="expense-row">
+        <div class="expense-ico">${e.type === 'Reklama' ? '📣' : '↩️'}</div>
+        <div class="expense-main">
+          <div class="expense-title">${esc(e.label)}</div>
+          <div class="expense-sub">${esc(e.type)} · ${fmtDate(e.date)}</div>
+        </div>
+        <div class="expense-amount">−${num(e.amount)}</div>
+      </div>`).join('');
+
+  return `
+    ${adminHeader('Sof foyda', 'Tushum − tannarx − xarajatlar')}
+    <div class="admin-body">
+
+      <div class="profit-card">
+        <div class="pr-row plus"><span>Tushum (yetkazilgan buyurtmalar)</span><b>+${num(p.revenue)}</b></div>
+        <div class="pr-row minus"><span>Supplier tannarxi</span><b>−${num(p.cost)}</b></div>
+        <div class="pr-row minus"><span>Reklama xarajati</span><b>−${num(p.ads)}</b></div>
+        <div class="pr-row minus"><span>Qaytarishlar</span><b>−${num(p.refunds)}</b></div>
+        <div class="pr-divider"></div>
+        <div class="pr-net">
+          <span>Sof foyda</span>
+          <b class="${p.net < 0 ? 'negative' : ''}">${sum(p.net)}</b>
+        </div>
+        <div class="margin-line">
+          <span>Marjinallik</span>
+          <div class="margin-bar"><div class="margin-fill" style="width:${margin.toFixed(1)}%"></div></div>
+          <b style="color:#3c5566">${margin.toFixed(1)}%</b>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat ok"><div class="stat-num">${p.orders}</div><div class="stat-lbl">Yetkazilgan buyurtma</div></div>
+        <div class="stat"><div class="stat-num" style="font-size:16px">${sum(p.revenue - p.cost)}</div><div class="stat-lbl">Yalpi foyda</div></div>
+      </div>
+
+      <div class="sec-head">
+        <span class="sec-title">Xarajatlar (${EXPENSES.length})</span>
+      </div>
+      ${expenses || `<div class="empty"><span class="empty-ico">🧾</span>Xarajat kiritilmagan</div>`}
+
+      <div class="sec-head">
+        <span class="sec-title">Xarajat qo‘shish</span>
+      </div>
+
+      ${state.role === 'owner' ? `
+        <div class="expense-form">
+          <select id="expType" class="field">
+            <option value="Reklama">📣 Reklama</option>
+            <option value="Qaytarish">↩️ Qaytarish</option>
+          </select>
+          <input id="expAmount" class="field" type="number" min="0" step="1000" placeholder="Summa (so‘m)">
+          <input id="expLabel" class="field full" placeholder="Izoh (masalan: Instagram target)">
+          <button class="btn btn-primary full" data-action="add-expense">＋ Xarajat qo‘shish</button>
+        </div>
+        <p class="tiny" style="color:#9aabb8;margin:-4px 2px 0">
+          Yangi xarajat kiritilganda sof foyda avtomatik qayta hisoblanadi.
+        </p>`
+      : `<div class="viewer-note">👁 Viewer faqat hisobotni ko‘radi — xarajat qo‘sha olmaydi.</div>`}
+    </div>
+    ${adminNav()}`;
+}
+
+/* ---------- 5) Narxlar — paket narxi va tannarxini tahrirlash ---------- */
+
+/** Paket foydasi matni: "+3 400 so‘m · 26%" */
+function priceProfitHTML(price, cost) {
+  const profit = price - cost;
+  const pct = price > 0 ? Math.round((profit / price) * 100) : 0;
+  return `${profit < 0 ? '−' : '+'}${num(Math.abs(profit))} so‘m · ${pct}%`;
+}
+
+function adminPrices() {
+  const isOwner = state.role === 'owner';
+  const sync = state.sync;
+  const syncBadge = sync.saving
+    ? '<span class="sync-badge wait">⏳ Saqlanmoqda…</span>'
+    : sync.online === true
+      ? '<span class="sync-badge on">☁️ Umumiy baza</span>'
+      : sync.online === false
+        ? '<span class="sync-badge off">⚠️ Faqat shu qurilma</span>'
+        : '<span class="sync-badge wait">☁️ Ulanmoqda…</span>';
+
+  const syncCard = `
+    <div class="sync-card">
+      <div class="sync-top">
+        <span class="sync-title">☁️ Narxlar sinxroni</span>
+        ${syncBadge}
+      </div>
+      <div class="sync-sub">
+        Narxlar umumiy bazada saqlanadi — telefon va kompyuterda bir xil ko‘rinadi.
+        ${sync.updatedAt ? `Oxirgi o‘zgarish: ${fmtDate(sync.updatedAt)}.` : ''}
+        ${sync.note ? `<br>${esc(sync.note)}` : ''}
+      </div>
+      ${isOwner ? `
+        <div class="sync-row">
+          <label class="price-field">
+            <span>PIN (narxni saqlash uchun)</span>
+            <input class="field" id="pricePin" type="password" inputmode="numeric" autocomplete="off"
+                   placeholder="••••" value="${esc(state.adminPricesPin)}">
+          </label>
+          <button class="btn btn-ghost btn-sm" data-action="sync-prices">↻ Yangilash</button>
+        </div>` : `
+        <div class="sync-sub">👁 Viewer narxlarni faqat o‘qiydi.</div>`}
+    </div>`;
+
+  const groups = CATEGORIES.map((cat) => `
+    <div class="price-group">
+      <div class="price-group-head">
+        <span>${cat.emoji}</span>
+        <span class="price-group-name">${esc(cat.name)}</span>
+        <span class="price-group-count">${cat.packages.length} paket</span>
+      </div>
+      ${cat.packages.map((pkg) => {
+        const loss = pkg.price - pkg.cost < 0;
+        return `
+        <div class="price-row">
+          <div class="price-row-top">
+            <span class="price-row-name">${esc(pkg.name)}</span>
+            <span class="price-profit ${loss ? 'neg' : ''}" id="p-profit-${pkg.id}">${priceProfitHTML(pkg.price, pkg.cost)}</span>
+          </div>
+          <label class="price-field">
+            <span>Narx (so‘m)</span>
+            <input class="field" id="p-price-${pkg.id}" type="number" inputmode="numeric" min="0" step="500" value="${pkg.price}" ${isOwner ? '' : 'disabled'}>
+          </label>
+          <label class="price-field">
+            <span>Tannarx (so‘m)</span>
+            <input class="field" id="p-cost-${pkg.id}" type="number" inputmode="numeric" min="0" step="500" value="${pkg.cost}" ${isOwner ? '' : 'disabled'}>
+          </label>
+        </div>`;
+      }).join('')}
+    </div>`).join('');
+
+  return `
+    ${adminHeader('Narxlar', 'Paket narxi va tannarxini tahrirlash')}
+    <div class="admin-body">
+      ${syncCard}
+      ${payCard()}
+      ${wholesaleCard()}
+      <p class="tiny" style="color:#9aabb8;margin:0 2px">
+        Narx — mijoz to‘laydigan summa. Tannarx — supplierdan olish narxi.
+        Foyda avtomatik hisoblanadi va sotuv boti katalogida darhol ko‘rinadi.
+      </p>
+      ${groups}
+      ${isOwner ? `
+        <div class="price-actions">
+          <button class="btn btn-primary" data-action="save-prices">💾 Saqlash</button>
+          <button class="btn btn-ghost" data-action="restore-prices">↺ Boshlang‘ich narxlar</button>
+        </div>
+        <p class="tiny" style="color:#9aabb8;margin:0 2px">
+          PIN faqat narxni saqlashda kerak. Narxlar umumiy bazaga yoziladi, shuning uchun
+          boshqa qurilmada ham bir xil ko‘rinadi.
+        </p>`
+      : `<div class="viewer-note">👁 Viewer narxlarni faqat ko‘radi — o‘zgartira olmaydi.</div>`}
+    </div>
+    ${adminNav()}`;
+}
+
+/* ---------- 6) Sheriklar bo‘yicha hisobot ---------- */
+function adminPartners() {
+  const codes = ['all', ...PARTNERS.map((p) => p.code)];
+  const chips = codes.map((code) => `
+    <button class="chip ${state.partnerFilter === code ? 'is-active' : ''}" data-action="partner-filter" data-id="${code}">
+      ${code === 'all' ? 'Barchasi' : code}
+    </button>`).join('');
+
+  const shown = PARTNERS.filter((p) => state.partnerFilter === 'all' || p.code === state.partnerFilter);
+  const stats = shown.map((p) => partnerStats(p.code));
+  const maxNet = Math.max(1, ...stats.map((s) => Math.abs(s.net)));
+
+  const cards = stats.map((s) => {
+    const pct = Math.max(2, (Math.abs(s.net) / maxNet) * 100);
+    return `
+      <div class="partner-card">
+        <div class="pc-top">
+          <span class="pc-code">${s.code}</span>
+          <span class="pc-name">${esc(s.name)}</span>
+          <span class="pc-share">50 / 50</span>
+        </div>
+        <div class="pc-rows">
+          <div class="pc-row"><span>Tushum (${s.orders} ta yetkazilgan)</span><b>${sum(s.revenue)}</b></div>
+          <div class="pc-row"><span>Supplier tannarxi</span><b>−${num(s.cost)}</b></div>
+          <div class="pc-row"><span>Ulushga tushgan xarajat</span><b>−${num(s.ads + s.refunds)}</b></div>
+          <div class="pc-row net"><span>Sof foyda</span><b>${sum(s.net)}</b></div>
+        </div>
+        <div class="pc-cut">
+          <span>Sherik ulushi (50%)</span>
+          <b>${sum(s.cut)}</b>
+        </div>
+        <div class="pc-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+      </div>`;
+  }).join('');
+
+  const total = partnerStats('ALI10');
+  const total2 = partnerStats('VALI10');
+  const totalOrders = ORDERS.filter((o) => o.code !== 'ORGANIK').length;
+
+  return `
+    ${adminHeader('Sheriklar', 'Promo-kodlar bo‘yicha hisobot')}
+    <div class="admin-body">
+      <div class="chips">${chips}</div>
+
+      <div class="profit-card">
+        <div class="pr-row"><span>Promo-kodli buyurtmalar</span><b>${totalOrders} ta</b></div>
+        <div class="pr-row"><span>Sheriklar sof foydasi (jami)</span><b>${sum(total.net + total2.net)}</b></div>
+        <div class="pr-divider"></div>
+        <div class="pr-row"><span>ALI10 ulushi</span><b>${sum(total.cut)}</b></div>
+        <div class="pr-row"><span>VALI10 ulushi</span><b>${sum(total2.cut)}</b></div>
+      </div>
+
+      ${cards || `<div class="empty"><span class="empty-ico">🤝</span>Sherik topilmadi</div>`}
+
+      <p class="tiny" style="color:#9aabb8;margin:0 2px">
+        Reklama va qaytarish xarajatlari har bir promo-kodning tushum ulushiga mutanosib taqsimlanadi.
+      </p>
+    </div>
+    ${adminNav()}`;
+}
+
+/* ============================================================
+   6. HARAKATLAR (EVENT HANDLERS)
+   ============================================================ */
+
+/** Sotuv botida orqaga qaytish */
+function shopBack() {
+  const map = {
+    product: 'catalog',
+    order: 'product',
+    payment: 'order',
+    status: 'orders'
+  };
+  state.shopScreen = map[state.shopScreen] || 'catalog';
+  render();
+}
+
+/** Buyurtma ekranidagi tekshiruv va to‘lovga o‘tish */
+async function submitOrderForm() {
+  const cat = findCat(state.categoryId);
+  if (!cat) return;
+
+  const playerEl = document.getElementById('playerId');
+  const promoEl = document.getElementById('promo');
+  const errEl = document.getElementById('orderErr');
+
+  const playerId = playerEl ? (playerEl.value || '').trim() : '';
+  const contact = document.getElementById('contact').value.replace(/[^A-Za-z0-9_@.-]/g, '');
+  const promoRaw = (promoEl.value || '').trim().toUpperCase();
+
+  const fail = (msg) => {
+    errEl.textContent = msg;
+    errEl.classList.add('show');
+  };
+
+  if (playerEl && playerId.length < 3) {
+    return fail(`⚠️ Iltimos, ${cat.idLabel}ni to‘g‘ri kiriting (kamida 3 belgi).`);
+  }
+
+  if (promoRaw && !PARTNERS.some((p) => p.code === promoRaw)) {
+    return fail('⚠️ Bunday promo-kod topilmadi. Bo‘sh qoldirsangiz, buyurtma promo-siz qabul qilinadi.');
+  }
+
+  if (contact.length < 5) return fail('⚠️ Aloqa uchun telefon yoki @username kiriting.');
+
+  Object.assign(state, { playerId, contact, promo: promoRaw, clientOrderId: newClientId() });
+
+  // To‘lovdan oldin ID va mavjudlikni tekshiramiz (pul yechilmaydi)
+  const button = document.querySelector('[data-action="shop-order-submit"]');
+  button.disabled = true;
+  button.textContent = 'Tekshirilmoqda…';
+  try {
+    await api('/api/order', { ...orderPayload(), dryRun: true });
+  } catch (e) {
+    if (!e.offline && e.status !== 429) {
+      button.disabled = false;
+      button.textContent = 'Buyurtma berish';
+      return fail('⚠️ ' + e.message);
+    }
+  }
+  if (state.shopScreen !== 'order') return;
+  state.shopScreen = 'payment';
+  render();
+}
+
+/** Chek yuborilgach buyurtma yaratish */
+function submitPayment() {
+  if (!state.receipt) {
+    toast('⚠️ Avval to‘lov chekini yuklang');
+    return;
+  }
+  const found = findPkg(state.packageId);
+  if (!found) return;
+  const { cat, pkg } = found;
+
+  const order = {
+    id: state.clientOrderId.slice(2, 10).toUpperCase(),
+    customer: 'Siz (mijoz)',
+    username: state.contact,
+    categoryId: cat.id,
+    category: cat.name,
+    item: pkg.name,
+    price: pkg.price,
+    cost: pkg.cost,
+    code: state.promo || 'ORGANIK',
+    status: 'pending',
+    playerId: state.playerId,
+    created: new Date().toISOString(),
+    receipt: state.receipt.name,
+    remote: { status: 'queued', message: 'Buyurtmangiz saqlandi va aloqa tiklanishi bilan yuboriladi.', codes: [] }
+  };
+
+  ORDERS.unshift(order);
+  state.orderId = order.id;
+  state.shopScreen = 'status';
+  orderQueue.push({ payload: orderPayload(), order, receipt: state.receipt.url });
+  store(QUEUE_KEY, orderQueue);
+  state.receipt = null;
+  render();
+  flushQueue();
+}
+
+/** Brauzerdan PIN bilan kirish */
+async function adminLoginSubmit() {
+  if (!(await adminConnect())) return;
+  state.role = 'owner';
+  await loadServerOrders();
+}
+
+/** Yangi xarajat qo‘shish */
+function addExpense() {
+  if (state.role !== 'owner') {
+    toast('⛔ Faqat owner xarajat qo‘sha oladi');
+    return;
+  }
+  const type = document.getElementById('expType').value;
+  const amount = Number(document.getElementById('expAmount').value || 0);
+  const label = (document.getElementById('expLabel').value || '').trim()
+    || (type === 'Reklama' ? 'Reklama xarajati' : 'Qaytarish');
+
+  if (!amount || amount <= 0) {
+    toast('⚠️ Iltimos, summani kiriting');
+    return;
+  }
+
+  EXPENSES.unshift({
+    type,
+    label,
+    amount,
+    date: new Date().toISOString()
+  });
+
+  render();
+  toast('＋ Xarajat qo‘shildi — sof foyda qayta hisoblandi');
+}
+
+/** Narxlarni saqlash (owner) — ekrandagi barcha inputlarni o‘qiydi */
+/** Narxlarni PIN bilan umumiy bazaga yozish (server yo‘q bo‘lsa — faqat shu qurilmada) */
+async function pushPrices(map, opts) {
+  const restore = !!(opts && opts.restore);
+  const lossCount = (opts && opts.lossCount) || 0;
+
+  const pinEl = document.getElementById('pricePin');
+  const pin = (pinEl ? pinEl.value : state.adminPricesPin || '').trim();
+  state.adminPricesPin = pin;
+
+  if (!pin) {
+    toast('🔑 PIN kiriting — narxlar umumiy bazaga yoziladi');
+    if (pinEl) pinEl.focus();
+    return;
+  }
+
+  state.sync.saving = true;
+
+  try {
+    const res = await fetch(PRICES_API, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pin, prices: map })
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) { data = {}; }
+
+    if (res.status === 401) {
+      state.sync.saving = false;
+      toast('⛔ PIN noto‘g‘ri — narxlar saqlanmadi');
+      return;
+    }
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+
+    const saved = data.prices || map;
+    applyPrices(saved);
+    cachePrices(saved);
+    state.sync.saving = false;
+    state.sync.online = true;
+    state.sync.updatedAt = data.updatedAt || new Date().toISOString();
+    state.sync.note = '';
+    pricesDirty = false;
+    render();
+
+    toast(restore
+      ? '↺ Boshlang‘ich narxlar tiklandi — barcha qurilmalarda yangilandi'
+      : (lossCount
+          ? `✅ Saqlandi. ⚠️ ${lossCount} ta paketda tannarx narxdan yuqori`
+          : '✅ Saqlandi — telefon va kompyuterda bir xil ko‘rinadi'));
+  } catch (e) {
+    applyPrices(map);
+    cachePrices(map);
+    state.sync.saving = false;
+    state.sync.online = false;
+    state.sync.note = 'Serverga ulanmadi — narxlar faqat shu qurilmada saqlandi.';
+    pricesDirty = false;
+    render();
+    toast('⚠️ Serverga ulanmadi — narx faqat shu qurilmada saqlandi');
+  }
+}
+
+function savePrices() {
+  if (state.role !== 'owner') {
+    toast('⛔ Faqat owner narxlarni o‘zgartira oladi');
+    return;
+  }
+
+  const map = {};
+  let lossCount = 0;
+
+  for (const cat of CATEGORIES) {
+    for (const pkg of cat.packages) {
+      const priceEl = document.getElementById('p-price-' + pkg.id);
+      const costEl = document.getElementById('p-cost-' + pkg.id);
+      if (!priceEl || !costEl) continue;
+
+      const price = Number(priceEl.value);
+      const cost = Number(costEl.value);
+
+      if (!Number.isFinite(price) || price <= 0) {
+        toast(`⚠️ "${pkg.name}" uchun narx kiriting (0 dan katta)`);
+        priceEl.focus();
+        return;
+      }
+      if (!Number.isFinite(cost) || cost < 0) {
+        toast(`⚠️ "${pkg.name}" uchun tannarx kiriting (0 yoki katta)`);
+        costEl.focus();
+        return;
+      }
+
+      if (cost > price) lossCount++;
+      map[pkg.id] = { price, cost };
+    }
+  }
+
+  pushPrices(map, { lossCount });
+}
+
+/** Boshlang‘ich (bozor) narxlarga qaytarish */
+function restorePrices() {
+  if (state.role !== 'owner') {
+    toast('⛔ Faqat owner narxlarni o‘zgartira oladi');
+    return;
+  }
+
+  pushPrices(DEFAULT_PRICES, { restore: true });
+}
+
+/** Kartani nusxalash */
+function copyCard() {
+  const { card } = state.pay;
+  const done = () => toast('📋 Karta raqami nusxalandi');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(card).then(done).catch(() => toast(card));
+  } else {
+    toast(card);
+  }
+}
+
+/** Barcha click harakatlari (delegatsiya) */
+document.addEventListener('click', (event) => {
+  const el = event.target.closest('[data-action]');
+  if (!el) return;
+
+  const action = el.dataset.action;
+  const id = el.dataset.id;
+
+  switch (action) {
+    /* --- tablar --- */
+    case 'tab':
+      state.tab = id;
+      render();
+      break;
+
+    /* --- sotuv boti --- */
+    case 'shop-catalog':
+      state.shopScreen = 'catalog';
+      render();
+      break;
+    case 'shop-back':
+      shopBack();
+      break;
+    case 'shop-home':
+      Object.assign(state, { shopScreen: 'catalog', categoryId: null, packageId: null, playerId: '', promo: '' });
+      render();
+      break;
+    case 'shop-orders':
+    case 'shop-profile':
+      state.shopScreen = action.slice(5);
+      render();
+      loadMine();
+      break;
+    case 'my-order':
+      state.orderId = id;
+      state.shopScreen = 'status';
+      render();
+      startPolling();
+      break;
+    case 'copy-id':
+      if (navigator.clipboard) navigator.clipboard.writeText(String(state.me.id)).catch(() => {});
+      toast('📋 ID: ' + state.me.id);
+      break;
+    case 'shop-cat':
+      state.categoryId = id;
+      state.packageId = null;
+      state.playerId = '';
+      state.promo = '';
+      state.shopScreen = 'product';
+      render();
+      break;
+    case 'shop-pkg':
+      state.packageId = id;
+      state.receipt = null;
+      state.shopScreen = 'order';
+      render();
+      break;
+    case 'shop-order-submit':
+      submitOrderForm();
+      break;
+    case 'copy-card':
+      copyCard();
+      break;
+    case 'receipt-pick': {
+      const input = document.getElementById('receiptInput');
+      if (input) input.click();
+      break;
+    }
+    case 'shop-pay-submit':
+      submitPayment();
+      break;
+    case 'shop-status-refresh': {
+      const order = ORDERS.find((o) => o.id === state.orderId);
+      if (order && order.remote) {
+        flushQueue();
+        startPolling();
+        toast('🔄 Holat tekshirilmoqda…');
+        break;
+      }
+      render();
+      toast(order && order.status === 'pending'
+        ? '⏳ Hali tekshirilmoqda… Admin tasdiqlashini kuting'
+        : '✅ Holat yangilandi');
+      break;
+    }
+    case 'shop-retry':
+      state.receipt = null;
+      state.shopScreen = 'payment';
+      render();
+      break;
+
+    /* --- admin boti --- */
+    case 'admin-login':
+      adminLoginSubmit();
+      break;
+    case 'admin-logout':
+      state.role = null;
+      state.userId = null;
+      state.adminToken = null;
+      state.remote = null;
+      state.adminPricesPin = '';
+      state.adminScreen = 'dashboard';
+      state.tab = 'shop';
+      render();
+      toast('Siz admin panelidan chiqdingiz');
+      break;
+    case 'admin-nav':
+      state.adminScreen = id;
+      render();
+      break;
+    case 'order-filter':
+      state.orderFilter = id;
+      render();
+      break;
+    case 'partner-filter':
+      state.partnerFilter = id;
+      render();
+      break;
+    case 'add-expense':
+      addExpense();
+      break;
+    case 'save-prices':
+      savePrices();
+      break;
+    case 'restore-prices':
+      restorePrices();
+      break;
+    case 'sync-prices':
+      refreshPrices({ quiet: false });
+      break;
+
+  }
+});
+
+/** Narx maydonlarida foyda chipini jonli yangilash */
+document.addEventListener('input', (event) => {
+  const input = event.target;
+
+  if (input.id === 'pricePin') {
+    state.adminPricesPin = input.value.trim();
+    return;
+  }
+  if (!input.id || input.id.indexOf('p-') !== 0) return;
+  if (input.id.indexOf('p-price-') === 0 || input.id.indexOf('p-cost-') === 0) pricesDirty = true;
+
+  const pkgId = input.id.replace(/^p-(price|cost)-/, '');
+  const chip = document.getElementById('p-profit-' + pkgId);
+  if (!chip) return;
+
+  const priceEl = document.getElementById('p-price-' + pkgId);
+  const costEl = document.getElementById('p-cost-' + pkgId);
+  const price = Number(priceEl && priceEl.value) || 0;
+  const cost = Number(costEl && costEl.value) || 0;
+
+  chip.textContent = priceProfitHTML(price, cost);
+  chip.classList.toggle('neg', price - cost < 0);
+});
+
+/** Chek faylini tanlash */
+document.addEventListener('change', async (event) => {
+  if (event.target.id !== 'receiptInput') return;
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    state.receipt = { name: file.name, url: await toJpeg(file) };
+  } catch (e) {
+    toast('⚠️ Rasm o‘qilmadi. Skrinshot (JPG yoki PNG) yuklang.');
+    return;
+  }
+  render();
+  toast('✅ Chek yuklandi');
+});
+
+/** Enter bilan forma yuborish */
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  if (event.target.id === 'adminPin') adminLoginSubmit();
+  if (event.target.id === 'playerId' || event.target.id === 'promo') submitOrderForm();
+});
+
+/* ============================================================
+   7. IKKI TAB O‘RTASIDA SINXRONIZATSIYA
+   Sotuv botining "Holat" ekrani ochiq bo‘lsa va admin buyurtmani
+   tasdiqlasa — ekran avtomatik "✅ Yetkazildi" ga o‘tadi.
+   ============================================================ */
+setInterval(() => {
+  if (state.tab !== 'shop' || state.shopScreen !== 'status' || !state.orderId) return;
+  const order = ORDERS.find((o) => o.id === state.orderId);
+  if (order && order.status !== shownStatus) render();
+}, 1200);
+
+/* ============================================================
+   8. SERVER BUYURTMALARI (avtomatik yetkazish)
+   ============================================================ */
+
+/** Telegram ilovani ochganda foydalanuvchi ma’lumotini imzosi bilan URL’da beradi */
+const TG_INIT = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData') || '';
+
+/** To‘ldiring: qo‘llab-quvvatlash akkaunti (@ belgisisiz). Bo‘sh bo‘lsa tugma raqamni nusxalaydi. */
+const SUPPORT_USERNAME = '';
+
+const REGIONS = {
+  pubg: [['GLOBAL', 'Global'], ['KR', 'Koreya'], ['VN', 'Vetnam']],
+  ff: [['CIS', 'CIS (MDH)'], ['GLOBAL', 'Global'], ['ID', 'Indoneziya']]
+};
+const QUEUE_KEY = 'uc-order-queue-v1';
+const LAST_ORDER_KEY = 'uc-last-order-v1';
+const HISTORY_KEY = 'uc-my-orders-v1';
+const POLL_EVERY_MS = 4000;
+const POLL_MAX_MS = 120000;
+let pollUntil = 0;
+let polling = false;
+let flushing = false;
+/** Xotirada ham turadi: Telegram ichida localStorage yopiq bo‘lishi mumkin */
+let orderQueue = store(QUEUE_KEY) || [];
+
+function store(key, value) {
+  try {
+    if (value === undefined) return JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) { /* localStorage yo‘q bo‘lsa ham davom etamiz */ }
+  return null;
+}
+
+const newClientId = () => 'c-' + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+/** Serverga so‘rov. Tarmoq xatosida err.offline = true */
+async function api(path, body, token) {
+  const headers = { 'content-type': 'application/json' };
+  if (token) headers.authorization = 'Bearer ' + token;
+  if (TG_INIT) headers['x-telegram-init'] = TG_INIT;
+  let res;
+  let data;
+  try {
+    res = await fetch(path, { method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body), cache: 'no-store' });
+    data = await res.json();
+  } catch (e) {
+    throw Object.assign(new Error('Internet yoki server bilan aloqa yo‘q.'), { offline: true });
+  }
+  if (!res.ok) {
+    throw Object.assign(new Error(data.error || 'Xatolik yuz berdi.'), { code: data.code, status: res.status, offline: res.status >= 500 });
+  }
+  return data;
+}
+
+function orderPayload() {
+  return {
+    game: state.categoryId,
+    packageId: state.packageId,
+    playerId: state.categoryId === 'premium' || state.categoryId === 'steam' ? '' : state.playerId,
+    telegramUsername: state.categoryId === 'premium' ? state.playerId : '',
+    region: REGIONS[state.categoryId] ? state.region || REGIONS[state.categoryId][0][0] : '',
+    buyerContact: state.contact,
+    promo: state.promo,
+    clientOrderId: state.clientOrderId
+  };
+}
+
+const LOCAL_STATUS = { completed: 'delivered', failed: 'rejected', rejected: 'rejected' };
+
+/** Server javobini mijoz buyurtmasiga yozish */
+function applyRemote(order, data) {
+  const wasCurrent = state.orderId === order.id;
+  const before = JSON.stringify([order.id, order.remote]);
+  order.id = data.orderId;
+  if (wasCurrent) state.orderId = order.id;
+  order.remote = { status: data.status, message: data.publicMessage, codes: data.codes || [] };
+  order.price = data.amount || order.price;
+  order.status = LOCAL_STATUS[data.status] || 'pending';
+  if (order.status === 'delivered') order.deliveredAt = data.updatedAt;
+  store(LAST_ORDER_KEY, order);
+  rememberOrder(order);
+  const changed = before !== JSON.stringify([order.id, order.remote]);
+  if (changed && state.tab === 'shop' && state.shopScreen === 'status' && state.orderId === order.id) render();
+}
+
+/** Chek rasmi adminning Telegramiga boradi. Aloqa uzilsa navbat qayta urinadi. */
+async function sendReceipt(id, dataUrl) {
+  let status = 0;
+  try {
+    const body = await (await fetch(dataUrl)).blob();
+    status = (await fetch(`/api/order/${id}/receipt`, { method: 'POST', body })).status;
+  } catch (e) { /* pastda qayta urinishga qoldiriladi */ }
+  if (!status || status >= 500) throw Object.assign(new Error('Chek yuborilmadi'), { offline: true });
+}
+
+/** Rasmni kichik JPEG ga aylantirish */
+async function toJpeg(file) {
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  try {
+    await img.decode();
+    const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * k);
+    canvas.height = Math.round(img.naturalHeight * k);
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.75);
+  } finally { URL.revokeObjectURL(img.src); }
+}
+
+async function loadPay() {
+  try { state.pay = (await api('/api/pay')).pay; } catch (e) { return; }
+  if (state.tab === 'shop' && state.shopScreen === 'payment') render();
+}
+
+/** Shu qurilmadagi buyurtmalar tarixi (brauzer uchun; Telegramda serverdan ham keladi) */
+function rememberOrder(order) {
+  store(HISTORY_KEY, [order].concat((store(HISTORY_KEY) || []).filter((o) => o.id !== order.id)).slice(0, 30));
+}
+
+/** Telegram akkauntining barcha buyurtmalari — istalgan qurilmadan */
+async function loadMine() {
+  if (!TG_INIT) return;
+  let rows;
+  try { rows = (await api('/api/me')).orders; } catch (e) { return; }
+  rows.forEach((r) => {
+    let order = ORDERS.find((o) => o.id === r.orderId);
+    if (!order) {
+      const cat = findCat(r.game);
+      order = { id: r.orderId, categoryId: r.game, category: cat ? cat.name : r.game, item: r.packageName,
+        code: r.promo || 'ORGANIK', playerId: r.account, created: r.createdAt, cost: (findPkg(r.packageId) || { pkg: { cost: 0 } }).pkg.cost };
+      ORDERS.push(order);
+    }
+    order.remote = { status: r.status, message: r.publicMessage, codes: r.codes || [] };
+    order.price = r.amount;
+    order.status = LOCAL_STATUS[r.status] || 'pending';
+    if (order.status === 'delivered') order.deliveredAt = r.updatedAt;
+  });
+  if (state.tab === 'shop' && ['orders', 'profile'].indexOf(state.shopScreen) !== -1) render();
+}
+
+/** Navbatdagi buyurtmalarni yuborish. clientOrderId o‘zgarmaydi — ikki marta yaratilmaydi. */
+async function flushQueue() {
+  if (flushing) return;
+  flushing = true;
+  try {
+    for (const item of [...orderQueue]) {
+      const order = ORDERS.find((o) => o.id === item.order.id) || item.order;
+      try {
+        applyRemote(order, await api('/api/order', item.payload));
+        await sendReceipt(order.id, item.receipt);
+        startPolling();
+        toast(`✅ Buyurtma qabul qilindi #${order.id}`);
+      } catch (e) {
+        if (e.offline || e.status === 429) break; // navbatda qoladi
+        order.remote = { status: 'error', message: e.message, codes: [] };
+        order.status = 'rejected';
+        if (state.orderId === order.id && state.shopScreen === 'status') render();
+      }
+      orderQueue = orderQueue.filter((q) => q !== item);
+      store(QUEUE_KEY, orderQueue);
+    }
+  } finally {
+    flushing = false;
+  }
+}
+
+function startPolling() {
+  pollUntil = Date.now() + POLL_MAX_MS;
+  if (!polling) { polling = true; setTimeout(pollOrder, POLL_EVERY_MS); }
+}
+
+async function pollOrder() {
+  const order = ORDERS.find((o) => o.id === state.orderId);
+  const open = order && order.remote && ['pending', 'processing'].includes(order.remote.status);
+  if (!open || Date.now() > pollUntil) { polling = false; return; }
+  try {
+    applyRemote(order, await api('/api/order/' + order.id));
+  } catch (e) { /* keyingi urinishda yana so‘raymiz */ }
+  setTimeout(pollOrder, POLL_EVERY_MS);
+}
+
+/** Server buyurtmasi uchun holat matni va tugmalari */
+function remoteMeta(order) {
+  const r = order.remote;
+  const title = {
+    queued: 'Internet kutilmoqda…', pending: 'Buyurtma qabul qilindi', processing: 'Yetkazilmoqda…',
+    completed: 'Yetkazildi', failed: 'Yetkazilmadi', rejected: 'Rad etildi', error: 'Buyurtma qabul qilinmadi'
+  }[r.status];
+  return { title, text: esc(r.message) };
+}
+
+/** Vaqt chizig‘ini server holatiga moslash */
+function remoteSteps(order, steps) {
+  const st = order.remote.status;
+  if (st === 'queued') { steps[0].state = 'active'; steps[0].title = 'Buyurtma yuborilmoqda'; steps[1].state = 'todo'; steps[1].sub = 'Kutilmoqda'; }
+  if (st === 'processing' || st === 'failed') { steps[1].state = 'done'; steps[1].sub = 'To‘lov tasdiqlandi'; }
+  if (st === 'processing') { steps[2].state = 'active'; steps[2].sub = 'Yetkazilmoqda…'; }
+  if (st === 'failed') { steps[2].state = 'fail'; steps[2].sub = 'Yetkazilmadi'; }
+  if (st === 'error') { steps[1].sub = 'Buyurtma qabul qilinmadi'; }
+}
+
+function remoteCodes(order) {
+  if (!order.remote || !order.remote.codes.length) return '';
+  return `<div class="info-card">${order.remote.codes.map((c) => `
+    <div class="info-row"><span>Kod</span><b class="mono">${esc(c)}</b></div>`).join('')}</div>`;
+}
+
+function contactSupport() {
+  const text = `Buyurtma #${state.orderId}`;
+  if (SUPPORT_USERNAME) { window.open(`https://t.me/${SUPPORT_USERNAME}?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); return; }
+  if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  toast(`📋 ${text} nusxalandi — qo‘llab-quvvatlashga yuboring`);
+}
+
+/* ---------- Admin: server buyurtmalari ---------- */
+
+async function adminConnect() {
+  const el = document.getElementById('adminPin') || document.getElementById('ordersPin') || document.getElementById('pricePin');
+  const pin = ((el && el.value) || state.adminPricesPin || '').trim();
+  if (!pin) { toast('🔑 PIN kiriting'); return false; }
+  try {
+    state.adminToken = (await api('/api/admin/session', { pin })).token;
+    state.adminPricesPin = pin;
+    return true;
+  } catch (e) {
+    toast('⛔ ' + e.message);
+    return false;
+  }
+}
+
+async function adminApi(path, body) {
+  try {
+    return await api(path, body, state.adminToken);
+  } catch (e) {
+    if (e.code === 'no_session') state.adminToken = null;
+    throw e;
+  }
+}
+
+function toLocalOrder(r) {
+  const cat = findCat(r.game);
+  const cost = r.cost_usd == null ? (findPkg(r.package_id) || { pkg: { cost: 0 } }).pkg.cost : Math.round(r.cost_usd * state.remote.settings.rate);
+  return {
+    id: r.id, customer: r.buyer_contact, username: r.telegram_username || r.region || '—',
+    categoryId: r.game, category: cat ? cat.name : r.game, item: r.package_name,
+    price: r.amount_som, cost, code: r.promo || 'ORGANIK',
+    status: LOCAL_STATUS[r.status] || 'pending', playerId: r.player_id || r.telegram_username || '',
+    created: r.created_at, deliveredAt: r.status === 'completed' ? r.updated_at : undefined,
+    server: r
+  };
+}
+
+async function loadServerOrders() {
+  if (!state.adminToken && !(await adminConnect())) return;
+  try {
+    state.remote = await adminApi('/api/admin/orders');
+    mergeServerOrders(state.remote.orders);
+  } catch (e) { toast('⚠️ ' + e.message); }
+  render();
+}
+
+/** Mijoz ko‘rinishidagi ma’lumot (remote) saqlanadi, qolgani serverdan olinadi */
+function mergeServerOrders(rows) {
+  const mine = new Map(ORDERS.filter((o) => o.remote).map((o) => [o.id, o]));
+  const ids = new Set(rows.map((r) => r.id));
+  ORDERS = rows.map((r) => Object.assign(mine.get(r.id) || {}, toLocalOrder(r))).concat(ORDERS.filter((o) => !ids.has(o.id)));
+}
+
+async function serverOrderAction(id, action, body) {
+  if (state.role !== 'owner') { toast('⛔ Faqat owner'); return; }
+  try {
+    const { order } = await adminApi(`/api/order/${id}/${action}`, body || {});
+    mergeServerOrders([order]);
+    render();
+    toast(order.error_code ? `⚠️ #${id}: ${order.error_message || order.error_code}` : `✅ #${id}: ${SERVER_STATUS[order.status]}`);
+  } catch (e) {
+    if (e.code === 'loss' && confirm(`${e.message}\nShunga qaramay yuborilsinmi?`)) return serverOrderAction(id, action, { force: true });
+    toast('⚠️ ' + e.message);
+    render();
+  }
+}
+
+const SERVER_STATUS = { pending: 'kutilmoqda', processing: 'yetkazilmoqda', completed: 'yetkazildi', failed: 'yetkazilmadi', rejected: 'rad etildi' };
+
+/** Buyurtma kartasidagi optom qator va tugmalar */
+function serverOrderInfo(o) {
+  const r = o.server;
+  const decide = r.status === 'pending' || (r.status === 'processing' && r.error_code === 'unsure');
+  const btn = (cls, act, label) => `<button class="btn ${cls} btn-sm" data-action="${act}" data-id="${r.id}">${label}</button>`;
+  return `
+    <div class="oc-meta">Supplier: <b>${esc(r.supplier_status || SERVER_STATUS[r.status])}</b>${r.supplier_order_id ? ' · ' + esc(r.supplier_order_id) : ''}</div>
+    <div class="oc-meta">Optom: <b>${r.cost_usd == null ? '—' : '$' + r.cost_usd}</b> · Marja: <b>${priceProfitHTML(o.price, o.cost)}</b></div>
+    ${r.error_code ? `<div class="form-err show">⚠️ ${esc(r.error_code)}: ${esc(r.error_message || '')}</div>` : ''}
+    ${state.role !== 'owner' ? '' : `<div class="oc-actions">
+      ${r.status === 'processing' ? btn('btn-ghost', 'srv-refresh', '↻ Yangilash') : ''}
+      ${r.status === 'pending' ? btn('btn-success', 'srv-approve', '✅ Tasdiqlash') : ''}
+      ${decide && r.error_code ? btn('btn-ghost', 'srv-manual', 'Qo‘lda yetkazdim') : ''}
+      ${decide ? btn('btn-danger', 'srv-reject', '✖ Rad etish') : ''}
+    </div>`}`;
+}
+
+function serverOrdersCard() {
+  if (state.role !== 'owner') return '';
+  const r = state.remote;
+  const alert = r && (r.lowBalance || r.supplierError)
+    ? `<div class="form-err show">🔴 ${r.lowBalance ? `Supplier balansi kam: $${r.balance.toFixed(2)}. To‘ldiring.` : `Supplier ulanmagan (${esc(r.supplierError)}).`}</div>` : '';
+  return `
+    <div class="sync-card">
+      <div class="sync-top"><span class="sync-title">📡 Mijoz buyurtmalari</span>
+        <span class="sync-badge ${state.adminToken ? 'on' : 'off'}">${state.adminToken ? (r && r.balance != null ? `Balans $${r.balance.toFixed(2)}` : 'Ulangan') : 'PIN kerak'}</span></div>
+      ${alert}
+      <div class="sync-row">
+        ${state.adminToken ? '' : `<label class="price-field"><span>PIN</span>
+          <input class="field" id="ordersPin" type="password" inputmode="numeric" autocomplete="off" value="${esc(state.adminPricesPin)}"></label>`}
+        <button class="btn btn-ghost btn-sm" data-action="srv-load">↻ Yangilash</button>
+        ${state.adminToken ? '<button class="btn btn-ghost btn-sm" data-action="bot-setup">🤖 Botni ulash</button>' : ''}
+      </div>
+    </div>`;
+}
+
+/* ---------- Admin: to‘lov kartasi va bot ---------- */
+
+function payCard() {
+  if (state.role !== 'owner') return '';
+  const p = state.pay || { card: '', name: '' };
+  return `
+    <div class="price-group">
+      <div class="price-group-head"><span>💳</span><span class="price-group-name">To‘lov kartasi</span></div>
+      <label class="price-field"><span>Karta raqami</span><input class="field" id="payCard" inputmode="numeric" autocomplete="off" value="${esc(p.card)}"></label>
+      <label class="price-field"><span>Karta egasi</span><input class="field" id="payName" autocomplete="off" value="${esc(p.name)}"></label>
+      <button class="btn btn-primary btn-sm" data-action="pay-save">Kartani saqlash</button>
+    </div>`;
+}
+
+async function savePayCard() {
+  const body = { card: document.getElementById('payCard').value, name: document.getElementById('payName').value };
+  if (!state.adminToken && !(await adminConnect())) return;
+  try {
+    state.pay = (await adminApi('/api/admin/pay', body)).pay;
+    renderKeepingEdits();
+    toast('✅ Karta saqlandi — mijozlar shu kartaga to‘laydi');
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+
+async function connectBot() {
+  if (!confirm('Bot shu do‘konga ulanadi. Agar u boshqa dasturda ishlayotgan bo‘lsa, o‘sha dastur to‘xtaydi. Davom etilsinmi?')) return;
+  try {
+    await adminApi('/api/admin/bot', {});
+    toast('✅ Bot ulandi. Telegramda botga /start yuboring');
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+
+/* ---------- Admin: optom narxlar ---------- */
+
+const wholesale = { games: null, rate: 12500, margin: 18, group: '', search: '', products: [], product: '', offers: [] };
+
+/** Marja sotuv narxidan hisoblanadi (Narxlar ekranidagi foiz kabi), 500 so‘mgacha yaxlitlanadi */
+const retailPrice = (usd) => Math.ceil((usd * wholesale.rate) / (1 - wholesale.margin / 100) / 500) * 500;
+
+/** Narxga faqat standart region ta’sir qiladi */
+function wholesaleRows() {
+  const seen = new Set();
+  return (wholesale.games || []).flatMap((g) => g.packages).filter((p) => !seen.has(p.id) && seen.add(p.id) && p.auto);
+}
+
+function wholesaleGroups() {
+  return (wholesale.games || []).filter((g) => g.id === 'pubg' || g.id === 'ff' || g.id === 'steam')
+    .flatMap((g) => (g.regions.length ? g.regions : ['']).map((region) => ({ game: g, region, key: `${g.id}:${region}` })));
+}
+
+/** "300+25 UC" va "325 UC" bir xil deb topiladi. Faqat bitta mos taklif bo‘lsa tanlanadi. */
+function guessOffer(name) {
+  const total = (s) => (String(s).match(/\d+(?:\s*\+\s*\d+)*/) || ['0'])[0].split('+').reduce((a, b) => a + Number(b), 0);
+  const hits = wholesale.offers.filter((o) => total(o.name) === total(name));
+  return hits.length === 1 ? hits[0].id : '';
+}
+
+function wholesaleCard() {
+  if (state.role !== 'owner') return '';
+  const w = wholesale;
+  const opt = (value, label, selected) => `<option value="${esc(value)}" ${selected ? 'selected' : ''}>${esc(label)}</option>`;
+  const rows = wholesaleRows();
+  const groups = wholesaleGroups();
+  const group = groups.find((g) => g.key === w.group);
+  return `
+    <div class="price-group">
+      <div class="price-group-head"><span>📦</span><span class="price-group-name">Optom narxlar</span></div>
+      <div class="sync-row">
+        <label class="price-field"><span>1 USD = so‘m</span><input class="field" id="wsRate" type="number" min="1" value="${w.rate}"></label>
+        <label class="price-field"><span>Marja %</span><input class="field" id="wsMargin" type="number" min="0" max="89" value="${w.margin}"></label>
+      </div>
+      <button class="btn btn-ghost btn-sm" data-action="ws-load">⬇ Katalogdan tortish</button>
+      ${rows.map((p) => `<div class="oc-meta"><b>${esc((findPkg(p.id) || { cat: {} }).cat.name)} · ${esc(p.name)}</b>: ${p.usd == null
+        ? `⚠️ optom narx yo‘q ${esc(p.error || '')}` : `$${p.usd} → ${sum(retailPrice(p.usd))}`}</div>`).join('')}
+      ${rows.some((p) => p.usd != null) ? '<button class="btn btn-primary btn-sm" data-action="ws-apply">Qo‘llash</button>' : ''}
+      ${groups.length ? `
+        <label class="price-field"><span>Paketlarni supplierga bog‘lash</span>
+          <select class="field" id="wsGroup">${opt('', 'O‘yinni tanlang', !w.group)}${groups.map((g) =>
+            opt(g.key, `${findCat(g.game.id).name} ${g.region}`, g.key === w.group)).join('')}</select></label>` : ''}
+      ${group ? `
+        <div class="sync-row">
+          <label class="price-field"><span>Supplier katalogidan qidirish</span><input class="field" id="wsSearch" value="${esc(w.search)}" placeholder="pubg"></label>
+          <button class="btn btn-ghost btn-sm" data-action="ws-search">Qidirish</button>
+        </div>
+        ${w.products.length ? `<select class="field" id="wsProduct">${opt('', 'Mahsulotni tanlang', !w.product)}${w.products.map((p) => opt(p.id, p.name, p.id === w.product)).join('')}</select>` : ''}
+        ${w.offers.length ? group.game.packages.filter((p) => (p.region || '') === group.region).map((p) => {
+          const chosen = p.link && p.link.product === w.product ? p.link.offer : guessOffer(p.name);
+          return `<label class="price-field"><span>${esc(p.name)}</span><select class="field" data-ws-link="${esc(p.id + (group.region ? ':' + group.region : ''))}">
+            ${opt('', 'Bog‘lanmagan (qo‘lda)', !chosen)}${w.offers.map((o) => opt(o.id, `${o.name} — $${o.usd}`, o.id === chosen)).join('')}</select></label>`;
+        }).join('') + '<button class="btn btn-primary btn-sm" data-action="ws-link">Bog‘lanishni saqlash</button>' : ''}` : ''}
+    </div>`;
+}
+
+/** Saqlanmagan narx tahrirlarini yo‘qotmasdan qayta chizish */
+function renderKeepingEdits() {
+  const edits = [...document.querySelectorAll('[id^="p-price-"], [id^="p-cost-"]')].map((el) => [el.id, el.value]);
+  render();
+  edits.forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.value = value; });
+}
+
+const groupKind = () => (wholesale.group.startsWith('steam') ? 'giftcards' : 'topups');
+
+async function wholesaleAction(action) {
+  const w = wholesale;
+  try {
+    if (!state.adminToken && !(await adminConnect())) return;
+    if (action === 'ws-load') {
+      const data = await adminApi('/api/catalog');
+      if (!w.games) Object.assign(w, data.settings);
+      w.games = data.games;
+    } else if (action === 'ws-search') {
+      w.search = document.getElementById('wsSearch').value.trim();
+      Object.assign(w, { product: '', offers: [] });
+      w.products = (await adminApi(`/api/catalog?kind=${groupKind()}&search=${encodeURIComponent(w.search)}`)).products;
+      if (!w.products.length) toast('Hech narsa topilmadi');
+    } else if (action === 'ws-link') {
+      const links = {};
+      document.querySelectorAll('[data-ws-link]').forEach((el) => {
+        links[el.dataset.wsLink] = el.value ? { product: w.product, offer: el.value } : null;
+      });
+      await adminApi('/api/admin/wholesale', { links });
+      w.games = (await adminApi('/api/catalog')).games;
+      toast('✅ Bog‘lanish saqlandi');
+    } else if (action === 'ws-apply') {
+      if (!(w.rate > 0) || !(w.margin >= 0 && w.margin < 90)) { toast('⚠️ Kurs yoki marja noto‘g‘ri'); return; }
+      await adminApi('/api/admin/wholesale', { settings: { rate: w.rate, margin: w.margin } });
+      const map = {};
+      CATEGORIES.forEach((c) => c.packages.forEach((k) => { map[k.id] = { price: k.price, cost: k.cost }; }));
+      wholesaleRows().forEach((p) => { if (p.usd != null) map[p.id] = { price: retailPrice(p.usd), cost: Math.round(p.usd * w.rate) }; });
+      await pushPrices(map);
+      return;
+    }
+  } catch (e) { toast('⚠️ ' + e.message); }
+  renderKeepingEdits();
+}
+
+document.addEventListener('change', async (event) => {
+  const { id, value } = event.target;
+  if (id === 'region') state.region = value;
+  if (id === 'wsRate' || id === 'wsMargin') { wholesale[id === 'wsRate' ? 'rate' : 'margin'] = Number(value); renderKeepingEdits(); }
+  if (id === 'wsGroup') { Object.assign(wholesale, { group: value, products: [], product: '', offers: [] }); renderKeepingEdits(); }
+  if (id === 'wsProduct') {
+    wholesale.product = value;
+    try {
+      wholesale.offers = value ? (await adminApi(`/api/catalog?kind=${groupKind()}&product=${encodeURIComponent(value)}`)).offers : [];
+    } catch (e) { toast('⚠️ ' + e.message); }
+    renderKeepingEdits();
+  }
+});
+
+document.addEventListener('click', (event) => {
+  const el = event.target.closest('[data-action]');
+  if (!el) return;
+  const { action, id } = el.dataset;
+  if (action === 'shop-support') contactSupport();
+  if (['shop-home', 'shop-catalog', 'shop-orders', 'shop-profile', 'shop-back'].indexOf(action) !== -1) {
+    const last = store(LAST_ORDER_KEY); // yakunlangan buyurtma qayta ochilmaydi
+    if (last && last.status !== 'pending') store(LAST_ORDER_KEY, { ...last, seen: true });
+  }
+  if (action === 'admin-logout') {
+    ORDERS = ORDERS.filter((o) => !o.server || o.remote);
+    ORDERS.forEach((o) => { delete o.server; });
+  }
+  if (action === 'srv-load' || (action === 'tab' && id === 'admin' && state.adminToken)) loadServerOrders();
+  if (action === 'pay-save') savePayCard();
+  if (action === 'bot-setup') connectBot();
+  if (action === 'srv-refresh') serverOrderAction(id, 'refresh');
+  if (action === 'srv-approve') serverOrderAction(id, 'approve');
+  if (action === 'srv-manual') serverOrderAction(id, 'approve', { manual: true });
+  if (action === 'srv-reject') serverOrderAction(id, 'reject');
+  if (action.startsWith('ws-')) wholesaleAction(action);
+});
+
+/** Sahifa yangilansa ham ochiq buyurtma (va Steam kodi) yo‘qolmaydi */
+function resumeLastOrder() {
+  const queued = orderQueue.map((q) => q.order);
+  const last = queued[queued.length - 1] || store(LAST_ORDER_KEY);
+  const all = queued.concat(last ? [last] : [], store(HISTORY_KEY) || []);
+  all.forEach((o) => { if (o.remote && !ORDERS.some((x) => x.id === o.id)) ORDERS.push(o); });
+  if (!last || !last.remote || last.seen) return;
+  Object.assign(state, { orderId: last.id, packageId: null, shopScreen: 'status' });
+  startPolling();
+}
+
+function telegramEvent(eventType) {
+  if (window.TelegramWebviewProxy) window.TelegramWebviewProxy.postEvent(eventType, '{}');
+  else if (window.external && 'notify' in window.external) window.external.notify(JSON.stringify({ eventType, eventData: {} }));
+  else if (window.parent !== window) window.parent.postMessage(JSON.stringify({ eventType, eventData: {} }), 'https://web.telegram.org');
+}
+
+/** Telegram ichida: to‘liq balandlik, aloqa maydoni tayyor, admin bo‘lsa panel ochiq */
+async function startTelegram() {
+  if (!TG_INIT) return;
+  telegramEvent('web_app_ready');
+  telegramEvent('web_app_expand');
+  try {
+    const user = JSON.parse(new URLSearchParams(TG_INIT).get('user') || 'null');
+    if (user && user.username) state.contact = '@' + user.username;
+    state.me = user;
+    if (canAutoRender()) render();
+    loadMine();
+    const auth = await api('/api/telegram/auth', { initData: TG_INIT });
+    if (!auth.role) return;
+    state.role = auth.role;
+    state.adminToken = auth.token;
+    if (state.tab === 'admin') { if (auth.token) await loadServerOrders(); else render(); } else if (canAutoRender()) render();
+  } catch (e) { /* do‘kon baribir ishlayveradi */ }
+}
+
+window.addEventListener('online', flushQueue);
+setInterval(flushQueue, 15000);
+
+/* ---------- Ishga tushirish ---------- */
+if (new URLSearchParams(location.search).has('admin')) state.tab = 'admin';
+resumeLastOrder();
+render();
+flushQueue();
+loadPay();
+startTelegram();
+
+// Narxlar umumiy bazadan olinadi (server yo‘q bo‘lsa localStorage zaxirasi qoladi)
+refreshPrices({ quiet: true });
+
+setInterval(() => {
+  if (!document.hidden) refreshPrices({ quiet: true });
+}, SYNC_POLL_MS);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshPrices({ quiet: true });
+});
+</script>
+</body>
+</html>

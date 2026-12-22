@@ -1,0 +1,8 @@
+.claude/
+node_modules/
+.wrangler/
+.env
+.env.*
+.dev.vars
+.prod.vars
+.DS_Store

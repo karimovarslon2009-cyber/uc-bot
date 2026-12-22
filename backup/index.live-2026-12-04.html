@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Telegram botlar prototipi — Sotuv boti & Admin boti</title>
+<style>
+/* ============================================================
+   1. UMUMIY SOZLAMALAR VA RANGLAR (Telegram uslubi)
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --blue: #0088cc;          /* Telegram asosiy ko'k */
+  --blue-2: #2aabee;        /* Telegram gradient ko'k */
+  --blue-soft: #e8f5fc;
+  --ink: #0f1c26;
+  --muted: #738696;
+  --line: #e5ebf0;
+  --card: #ffffff;
+  --bg: #f1f6fa;
+  --green: #1faa5a;
+  --green-soft: #e3f7ec;
+  --red: #e5484d;
+  --red-soft: #fdeaea;
+  --amber: #d9880a;
+  --amber-soft: #fdf3e0;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --shadow-sm: 0 1px 2px rgba(15, 36, 52, .05), 0 6px 18px rgba(15, 36, 52, .06);
+  --shadow-blue: 0 8px 22px rgba(0, 136, 204, .28);
+}
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(1100px 520px at 12% -5%, #ddf0fb, transparent 62%),
+    radial-gradient(900px 460px at 100% 0%, #e6f8f0, transparent 58%),
+    #f4f8fb;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  padding: 18px 16px 22px;
+}
+
+.page {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+
+/* ---------- Sahifa sarlavhasi va tablar ---------- */
+.page-head { display: flex; flex-direction: column; gap: 12px; }
+
+.brand-row { display: flex; align-items: center; gap: 10px; }
+
+.brand-logo {
+  width: 40px; height: 40px; border-radius: 13px; flex: none;
+  display: grid; place-items: center; font-size: 20px;
+  background: linear-gradient(140deg, var(--blue-2), var(--blue));
+  box-shadow: var(--shadow-blue);
+}
+
+.brand-row h1 { margin: 0; font-size: 16px; letter-spacing: -.2px; }
+.brand-row p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+.tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  background: #fff; padding: 4px; border-radius: 14px;
+  box-shadow: var(--shadow-sm); border: 1px solid var(--line);
+}
+
+.tab {
+  font: inherit; font-size: 13.5px; font-weight: 600;
+  padding: 9px 8px; border: 0; border-radius: 11px;
+  background: transparent; color: var(--muted);
+  cursor: pointer; transition: .18s ease;
+}
+.tab:hover { color: var(--ink); }
+.tab.is-active {
+  background: linear-gradient(180deg, var(--blue-2), var(--blue));
+  color: #fff; box-shadow: 0 6px 14px rgba(0, 136, 204, .28);
+}
+
+/* ---------- Telefon ramkasi ---------- */
+.phone {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  border-radius: 26px;
+  box-shadow: 0 26px 60px rgba(9, 36, 54, .20), 0 0 0 7px #fff, 0 0 0 8px #e7eff5;
+  overflow: hidden;
+  height: min(770px, calc(100dvh - 152px));
+}
+
+.app { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.screen { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+
+.page-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; font-size: 11.5px; color: var(--muted); padding: 0 4px;
+}
+
+.link-btn {
+  font: inherit; font-size: 12px; font-weight: 600;
+  background: none; border: 0; color: var(--blue);
+  cursor: pointer; padding: 4px; border-radius: 8px;
+}
+.link-btn:hover { background: var(--blue-soft); }
+
+/* ============================================================
+   2. SOTUV BOTI — CHAT KO'RINISHI
+   ============================================================ */
+.tg-top {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 10px;
+  background: linear-gradient(135deg, var(--blue), var(--blue-2));
+  color: #fff;
+  box-shadow: 0 2px 12px rgba(0, 136, 204, .28);
+  z-index: 2; flex: none;
+}
+
+.icon-btn {
+  width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .16); color: #fff;
+  font-size: 19px; line-height: 1; cursor: pointer;
+  display: grid; place-items: center; transition: .15s;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, .3); }
+.icon-btn:disabled { opacity: .3; cursor: default; background: rgba(255, 255, 255, .1); }
+
+.tg-title-wrap { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; }
+.avatar {
+  width: 36px; height: 36px; flex: none; border-radius: 50%;
+  background: rgba(255, 255, 255, .22);
+  display: grid; place-items: center; font-size: 18px;
+}
+.tg-title { font-size: 14.5px; font-weight: 700; line-height: 1.2; }
+.tg-sub { font-size: 11px; opacity: .9; display: flex; align-items: center; gap: 4px; margin-top: 1px; }
+.dot-online { width: 6px; height: 6px; border-radius: 50%; background: #8df3b4; }
+
+.tg-body {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 14px 12px 18px;
+  display: flex; flex-direction: column;
+}
+.tg-body::-webkit-scrollbar { width: 5px; }
+.tg-body::-webkit-scrollbar-thumb { background: #cbdfec; border-radius: 4px; }
+
+.chat-bg {
+  background-color: #f3f8fc;
+  background-image: radial-gradient(#dbe8f1 1px, transparent 1px);
+  background-size: 19px 19px;
+}
+
+/* ---------- Xabar pufakchalari ---------- */
+.msg { width: 100%; max-width: 100%; margin-bottom: 10px; display: flex; }
+.msg.bot { justify-content: flex-start; }
+.msg.user { justify-content: flex-end; }
+
+.bubble {
+  width: 100%; max-width: 320px;
+  background: #fff; border-radius: 16px 16px 16px 5px;
+  padding: 11px 12px;
+  font-size: 14px; line-height: 1.48;
+  box-shadow: 0 1px 2px rgba(15, 36, 52, .06);
+}
+.msg.user .bubble { border-radius: 16px 16px 5px 16px; background: #e3f3fd; }
+.bubble b { font-weight: 650; }
+.bubble .tiny { margin: 8px 2px 0; }
+.bubble-title { font-weight: 700; margin-bottom: 6px; display: block; }
+
+/* ---------- Telegram ichki klaviaturasi ---------- */
+.kb { display: flex; flex-direction: column; gap: 6px; margin-top: 9px; }
+
+.kb-btn {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; padding: 11px 12px;
+  font: inherit; font-size: 13.5px; font-weight: 550;
+  text-align: left; color: var(--ink);
+  background: #f7fbfe; border: 1px solid #e2edf5; border-radius: 12px;
+  cursor: pointer; transition: .15s;
+}
+.kb-btn:hover { background: #fff; border-color: #bfdcec; transform: translateY(-1px); }
+.kb-btn:active { transform: none; }
+.kb-btn .kb-emoji { font-size: 17px; flex: none; }
+.kb-btn .kb-name { flex: 1; min-width: 0; }
+.kb-btn .kb-price { color: var(--blue); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+.kb-btn .kb-cat { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+
+.kb-btn.kb-main {
+  justify-content: center; font-size: 14.5px; font-weight: 700;
+  color: #fff; border-color: var(--blue);
+  background: linear-gradient(180deg, var(--blue-2), var(--blue));
+  box-shadow: var(--shadow-blue);
+  padding: 12px;
+}
+.kb-btn.kb-main:hover { filter: brightness(1.04); }
+
+/* ---------- Katalog ---------- */
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+
+.cat-card {
+  font: inherit; text-align: left; cursor: pointer;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 11px; display: flex; flex-direction: column; gap: 6px;
+  transition: .16s; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+}
+.cat-card:hover { border-color: #b7d9ec; transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.cat-card .cc-emoji { font-size: 21px; }
+.cat-card .cc-name { font-size: 12.5px; font-weight: 650; line-height: 1.25; }
+.cat-card .cc-from { font-size: 10.5px; color: var(--muted); }
+
+/* ---------- Formalar ---------- */
+.field-label { display: block; font-size: 11.5px; font-weight: 650; color: var(--muted); margin: 10px 2px 5px; }
+.field-label .muted { font-weight: 500; }
+
+.field {
+  width: 100%; font: inherit; font-size: 14px;
+  padding: 11px 12px; border-radius: 12px;
+  border: 1px solid var(--line); background: #f8fbfd; color: var(--ink);
+  outline: none; transition: .15s;
+}
+.field:focus { border-color: var(--blue-2); background: #fff; box-shadow: 0 0 0 3px rgba(42, 171, 238, .15); }
+.field::placeholder { color: #a2b3c0; }
+select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #8aa0b0 50%), linear-gradient(135deg, #8aa0b0 50%, transparent 50%); background-position: calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size: 5px 5px; background-repeat: no-repeat; }
+
+.form-err { display: none; font-size: 12px; color: var(--red); margin: 8px 2px 0; line-height: 1.4; }
+.form-err.show { display: block; }
+
+/* ---------- Tugmalar ---------- */
+.btn {
+  font: inherit; font-size: 13.5px; font-weight: 650;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 11px 14px; border-radius: 12px; border: 1px solid transparent;
+  cursor: pointer; transition: .16s; white-space: nowrap;
+}
+.btn:active { transform: scale(.985); }
+.btn-primary { background: linear-gradient(180deg, var(--blue-2), var(--blue)); color: #fff; box-shadow: var(--shadow-blue); }
+.btn-primary:hover { filter: brightness(1.05); }
+.btn-primary:disabled { opacity: .45; box-shadow: none; cursor: not-allowed; filter: grayscale(.2); }
+.btn-ghost { background: #fff; border-color: var(--line); color: var(--blue); }
+.btn-ghost:hover { border-color: #bfdcec; background: #f8fcff; }
+.btn-success { background: var(--green-soft); color: #147a42; border-color: #c9eed9; }
+.btn-success:hover { background: #d5f2e3; }
+.btn-danger { background: var(--red-soft); color: #b6292e; border-color: #f8d3d4; }
+.btn-danger:hover { background: #fbdcdd; }
+.btn-sm { padding: 8px 11px; font-size: 12.5px; border-radius: 10px; }
+.w-full { width: 100%; }
+.btn-row { display: flex; gap: 8px; margin-top: 10px; }
+.btn-row .btn { flex: 1; }
+
+/* ---------- To'lov ekrani ---------- */
+.pay-card { margin-top: 9px; border: 1px dashed #bfdcec; background: #f8fdff; border-radius: 14px; padding: 12px; }
+.pay-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 4px 0; color: var(--muted); }
+.pay-row b { color: var(--ink); font-size: 13.5px; }
+.pay-row .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .4px; font-size: 13px; }
+.pay-amount { color: var(--blue) !important; font-size: 16px !important; }
+
+.receipt-zone {
+  margin-top: 10px; border: 1.5px dashed #c2dcea; border-radius: 14px;
+  background: #fbfdff; padding: 16px 12px; text-align: center; cursor: pointer;
+  transition: .16s;
+}
+.receipt-zone:hover { border-color: var(--blue-2); background: #f4fbff; }
+.rz-icon { font-size: 24px; }
+.rz-title { font-size: 13px; font-weight: 650; margin-top: 4px; }
+.rz-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.rz-img { width: 100%; max-height: 150px; object-fit: cover; border-radius: 10px; display: block; }
+.rz-file { font-size: 11px; color: var(--muted); margin-top: 6px; word-break: break-all; }
+.rz-ok { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 650; color: var(--green); margin-top: 6px; }
+
+/* ---------- Holat ekrani ---------- */
+.status-hero {
+  text-align: center; padding: 18px 12px 14px;
+  border-radius: 16px; background: #fff; box-shadow: var(--shadow-sm);
+  border: 1px solid var(--line);
+}
+.status-emoji { font-size: 40px; line-height: 1; }
+.status-title { font-size: 16px; font-weight: 750; margin-top: 8px; }
+.status-text { font-size: 12.5px; color: var(--muted); margin-top: 5px; line-height: 1.45; }
+.status-hero.is-pending .status-emoji { animation: pulse 1.6s ease-in-out infinite; }
+.status-hero.is-done { border-color: #c9eed9; background: linear-gradient(180deg, #f5fdf9, #fff); }
+.status-hero.is-rejected { border-color: #f8d3d4; background: linear-gradient(180deg, #fef6f6, #fff); }
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.12); opacity: .72; }
+}
+
+/* ---------- Ma'lumot kartochkalari ---------- */
+.info-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px 13px; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+  margin-top: 10px;
+}
+.info-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 5px 0; }
+.info-row span { color: var(--muted); flex: none; }
+.info-row b { text-align: right; font-weight: 650; font-size: 13px; }
+.info-row.total { border-top: 1px dashed var(--line); margin-top: 5px; padding-top: 9px; }
+.info-row.total b { color: var(--blue); font-size: 15px; }
+
+/* ---------- Timeline ---------- */
+.timeline { margin-top: 12px; }
+.tl-step { display: flex; gap: 10px; position: relative; padding-bottom: 14px; }
+.tl-step:last-child { padding-bottom: 0; }
+.tl-step::before {
+  content: ""; position: absolute; left: 9px; top: 20px; bottom: 0; width: 2px;
+  background: var(--line);
+}
+.tl-step:last-child::before { display: none; }
+.tl-dot {
+  width: 20px; height: 20px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; font-size: 10px;
+  background: #eef4f8; color: var(--muted); border: 2px solid #e2ecf3;
+  z-index: 1;
+}
+.tl-step.done .tl-dot { background: var(--green); border-color: var(--green); color: #fff; }
+.tl-step.active .tl-dot { background: var(--amber); border-color: var(--amber); color: #fff; animation: pulse 1.6s ease-in-out infinite; }
+.tl-step.fail .tl-dot { background: var(--red); border-color: var(--red); color: #fff; }
+.tl-body { padding-top: 1px; }
+.tl-title { font-size: 12.5px; font-weight: 650; }
+.tl-step:not(.done):not(.active):not(.fail) .tl-title { color: var(--muted); font-weight: 500; }
+.tl-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* ============================================================
+   3. ADMIN BOTI
+   ============================================================ */
+.admin-top {
+  flex: none; display: flex; align-items: center; gap: 9px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #026e9f, var(--blue) 55%, var(--blue-2));
+  color: #fff; box-shadow: 0 2px 14px rgba(0, 110, 160, .3);
+}
+.admin-top .at-title { font-size: 14.5px; font-weight: 750; line-height: 1.2; }
+.admin-top .at-sub { font-size: 11px; opacity: .85; margin-top: 1px; }
+.admin-top .spacer { flex: 1; }
+
+.role-chip {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+  padding: 4px 8px; border-radius: 8px;
+  background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .28);
+}
+.role-chip.viewer { background: rgba(255, 235, 170, .28); border-color: rgba(255, 235, 170, .5); }
+
+.icon-btn.ghost { width: auto; padding: 0 9px; height: 30px; border-radius: 9px; font-size: 11.5px; font-weight: 650; }
+
+.admin-body {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 14px 13px 18px; background: var(--bg);
+  display: flex; flex-direction: column; gap: 11px;
+}
+.admin-body::-webkit-scrollbar { width: 5px; }
+.admin-body::-webkit-scrollbar-thumb { background: #cbdfec; border-radius: 4px; }
+
+/* Kirish ekrani */
+.login-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 22px 18px; gap: 12px; }
+.login-ico {
+  width: 58px; height: 58px; border-radius: 19px; margin: 0 auto 2px;
+  display: grid; place-items: center; font-size: 27px;
+  background: linear-gradient(140deg, var(--blue-2), var(--blue));
+  box-shadow: var(--shadow-blue);
+}
+.login-title { text-align: center; font-size: 18px; font-weight: 750; }
+.login-sub { text-align: center; font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: -4px 0 4px; }
+
+.id-chips { display: flex; gap: 7px; flex-wrap: wrap; }
+.id-chip {
+  font: inherit; font-size: 11.5px; font-weight: 600;
+  padding: 6px 10px; border-radius: 9px; cursor: pointer;
+  background: #fff; border: 1px solid var(--line); color: var(--blue);
+}
+.id-chip:hover { border-color: var(--blue-2); background: var(--blue-soft); }
+
+/* Hero karta (dashboard) */
+.hero-card {
+  border-radius: var(--r-lg); padding: 15px 16px; color: #fff;
+  background: linear-gradient(140deg, #0079b8, var(--blue) 45%, #33b1e8);
+  box-shadow: var(--shadow-blue); position: relative; overflow: hidden;
+}
+.hero-card::after {
+  content: ""; position: absolute; right: -30px; top: -40px;
+  width: 130px; height: 130px; border-radius: 50%;
+  background: rgba(255, 255, 255, .12);
+}
+.hero-label { font-size: 11.5px; letter-spacing: .3px; opacity: .9; text-transform: uppercase; font-weight: 650; }
+.hero-value { font-size: 27px; font-weight: 800; letter-spacing: -.7px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.hero-sub { font-size: 11.5px; opacity: .85; margin-top: 5px; }
+.hero-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 13px; position: relative; }
+.hero-split > div {
+  background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 11px; padding: 7px 9px; display: flex; flex-direction: column; gap: 2px;
+}
+.hero-split span { font-size: 10.5px; opacity: .85; }
+.hero-split b { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.hero-split b.neg { color: #ffd6d7; }
+
+/* Statistika plitalari */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 11px 12px; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+}
+.stat-num { font-size: 20px; font-weight: 780; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.stat-lbl { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.stat.warn .stat-num { color: var(--amber); }
+.stat.ok .stat-num { color: var(--green); }
+.stat.bad .stat-num { color: var(--red); }
+
+/* Bo'lim sarlavhasi */
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 3px 2px -3px; }
+.sec-title { font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.sec-link { font: inherit; font-size: 11.5px; font-weight: 650; color: var(--blue); background: none; border: 0; cursor: pointer; padding: 3px 4px; border-radius: 7px; }
+.sec-link:hover { background: var(--blue-soft); }
+
+/* Filtr chiplari */
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  font: inherit; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  padding: 6px 11px; border-radius: 999px; cursor: pointer;
+  background: #fff; border: 1px solid var(--line); color: var(--muted);
+  transition: .15s;
+}
+.chip:hover { border-color: #bfdcec; color: var(--blue); }
+.chip.is-active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+/* Buyurtma kartochkasi */
+.order-card {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 11px 12px; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.oc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.oc-id { font-size: 11.5px; font-weight: 750; color: var(--muted); letter-spacing: .3px; }
+.oc-title { font-size: 13px; font-weight: 700; margin-top: 1px; }
+.oc-cat { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+.oc-meta { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.oc-meta b { color: var(--ink); font-weight: 650; }
+.oc-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; }
+.oc-price { font-size: 14.5px; font-weight: 780; font-variant-numeric: tabular-nums; }
+.oc-date { font-size: 10.5px; color: #9aabb8; }
+.oc-actions { display: flex; gap: 7px; margin-top: 8px; }
+.oc-actions .btn { flex: 1; }
+
+.badge {
+  font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 8px;
+  white-space: nowrap;
+}
+.badge.pending { background: var(--amber-soft); color: #a3660a; }
+.badge.delivered { background: var(--green-soft); color: #147a42; }
+.badge.rejected { background: var(--red-soft); color: #b6292e; }
+
+/* Foyda hisobi */
+.profit-card {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 13px 14px; box-shadow: var(--shadow-sm);
+}
+.pr-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 12.5px; }
+.pr-row span { color: var(--muted); }
+.pr-row b { font-variant-numeric: tabular-nums; font-size: 13.5px; font-weight: 650; }
+.pr-row.minus b { color: var(--red); }
+.pr-row.plus b { color: var(--green); }
+.pr-divider { border-top: 1px dashed var(--line); margin: 7px 0; }
+.pr-net { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pr-net span { font-size: 12.5px; font-weight: 750; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
+.pr-net b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.5px; color: var(--blue); }
+.pr-net b.negative { color: var(--red); }
+.margin-line { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 10.5px; color: var(--muted); }
+.margin-bar { flex: 1; height: 6px; border-radius: 999px; background: #eaf2f8; overflow: hidden; }
+.margin-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue-2), var(--blue)); }
+
+.expense-row {
+  display: flex; align-items: center; gap: 9px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  padding: 9px 11px; font-size: 12px;
+}
+.expense-ico { width: 28px; height: 28px; flex: none; border-radius: 9px; display: grid; place-items: center; font-size: 13px; background: #f2f7fb; }
+.expense-main { flex: 1; min-width: 0; }
+.expense-title { font-weight: 650; font-size: 12px; }
+.expense-sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+.expense-amount { font-weight: 750; font-size: 12.5px; color: var(--red); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.expense-form { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.expense-form .full { grid-column: 1 / -1; }
+.viewer-note {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--amber-soft); border: 1px solid #f6e3bd; color: #8a5a08;
+  border-radius: 12px; padding: 9px 11px; font-size: 11.5px; line-height: 1.45;
+}
+
+/* Narxlar bo‘limi (owner tahrirlaydi) */
+.price-group {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 11px; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.price-group-head { display: flex; align-items: center; gap: 7px; }
+.price-group-name { font-size: 12.5px; font-weight: 750; }
+.price-group-count { margin-left: auto; font-size: 10.5px; color: var(--muted); }
+.price-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+  padding-top: 8px; border-top: 1px dashed var(--line);
+}
+.price-row-top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.price-row-name { font-size: 12px; font-weight: 650; }
+.price-profit {
+  font-size: 10.5px; font-weight: 700; color: #147a42;
+  background: var(--green-soft); border: 1px solid #c9eed9; border-radius: 999px;
+  padding: 3px 8px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.price-profit.neg { color: #b6292e; background: var(--red-soft); border-color: #f8d3d4; }
+.price-field { display: flex; flex-direction: column; gap: 3px; }
+.price-field span { font-size: 10px; font-weight: 650; color: var(--muted); padding-left: 2px; }
+.price-field .field { padding: 8px 9px; font-size: 13px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.price-field .field:disabled { color: #93a5b3; background: #f3f8fb; }
+.price-actions { display: flex; gap: 8px; }
+.price-actions .btn { flex: 1; }
+
+/* Narxlar sinxroni (umumiy baza) */
+.sync-card {
+  background: linear-gradient(135deg, #f4fbff, #eef7fd);
+  border: 1px solid #d5ecf8; border-radius: 12px;
+  padding: 10px 11px; display: flex; flex-direction: column; gap: 8px;
+}
+.sync-top { display: flex; align-items: center; gap: 7px; }
+.sync-title { font-size: 12px; font-weight: 750; color: #0b5f80; }
+.sync-badge { margin-left: auto; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+.sync-badge.on { color: #147a42; background: #e6f7ee; border: 1px solid #c9eed9; }
+.sync-badge.off { color: #8a5a08; background: var(--amber-soft); border: 1px solid #f6e3bd; }
+.sync-badge.wait { color: #0b6f95; background: #e6f4fb; border: 1px solid #cfe8f6; }
+.sync-sub { font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+.sync-row { display: flex; gap: 7px; align-items: flex-end; }
+.sync-row .price-field { flex: 1; min-width: 0; }
+.sync-row .btn { white-space: nowrap; }
+
+/* Sheriklar hisoboti */
+.partner-card {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 12px 13px; box-shadow: 0 1px 2px rgba(15, 36, 52, .04);
+}
+.pc-top { display: flex; align-items: center; gap: 9px; }
+.pc-code {
+  font-size: 11.5px; font-weight: 800; letter-spacing: .5px;
+  padding: 4px 8px; border-radius: 8px;
+  background: var(--blue-soft); color: var(--blue); border: 1px solid #cfe9f7;
+}
+.pc-name { font-size: 12.5px; font-weight: 650; }
+.pc-share { margin-left: auto; font-size: 10.5px; font-weight: 700; color: var(--muted); background: #f3f8fb; padding: 3px 7px; border-radius: 7px; }
+.pc-rows { margin-top: 9px; }
+.pc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 3px 0; color: var(--muted); }
+.pc-row b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.pc-row.net b { color: var(--green); }
+.pc-cut {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 8px; padding: 8px 10px; border-radius: 11px;
+  background: linear-gradient(135deg, #f2fbff, #eaf7fe); border: 1px solid #d5ecf8;
+}
+.pc-cut span { font-size: 11px; font-weight: 650; color: #0b6f95; }
+.pc-cut b { font-size: 15px; font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; }
+.pc-bar { height: 5px; border-radius: 999px; background: #eef5f9; overflow: hidden; margin-top: 9px; }
+.pc-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue-2), var(--blue)); }
+
+/* Pastki navigatsiya */
+.nav {
+  flex: none; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: #fff; border-top: 1px solid var(--line);
+  padding: 5px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+.nav-btn {
+  font: inherit; background: none; border: 0; cursor: pointer;
+  padding: 5px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: var(--muted); font-size: 9.5px; font-weight: 600; border-radius: 10px;
+  transition: .15s; position: relative;
+}
+.nav-btn:hover { background: #f6fbfe; }
+.nav-btn.is-active { color: var(--blue); }
+.nav-ico { font-size: 16px; line-height: 1; }
+.nav-dot {
+  position: absolute; top: 3px; right: 50%; margin-right: -17px;
+  min-width: 15px; height: 15px; border-radius: 8px; padding: 0 4px;
+  background: var(--red); color: #fff; font-size: 9px; font-weight: 750;
+  display: grid; place-items: center; border: 2px solid #fff;
+}
+
+/* Toast */
+#toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+  max-width: min(92vw, 380px);
+  background: rgba(15, 28, 38, .94); color: #fff;
+  font-size: 12.5px; line-height: 1.4; font-weight: 550;
+  padding: 10px 15px; border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(9, 24, 35, .28);
+  opacity: 0; pointer-events: none; transition: .25s ease; z-index: 99;
+  text-align: center;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Bo'sh holat */
+.empty {
+  text-align: center; padding: 26px 14px;
+  background: #fff; border: 1px dashed var(--line); border-radius: var(--r-md);
+  color: var(--muted); font-size: 12.5px; line-height: 1.5;
+}
+.empty-ico { font-size: 26px; display: block; margin-bottom: 6px; }
+
+/* ============================================================
+   4. RESPONSIV (telefonda to'liq ekran)
+   ============================================================ */
+@media (max-width: 560px) {
+  body { padding: 0; background: var(--bg); }
+  .page { max-width: none; gap: 0; }
+  .page-head {
+    padding: 10px 12px 9px; gap: 9px;
+    background: #fff; border-bottom: 1px solid var(--line);
+  }
+  .brand-row { display: none; }
+  .tabs { box-shadow: none; border-color: #e9eff4; }
+  .phone {
+    border-radius: 0; box-shadow: none;
+    height: auto; flex: 1;
+  }
+  .page-foot { display: none; }
+  .app { min-height: 0; }
+  .bubble { max-width: 88%; }
+  .kb-btn { padding: 12px; font-size: 14px; }
+  .kb-btn .kb-price { font-size: 13px; }
+}
+
+@media (min-width: 561px) and (max-height: 780px) {
+  .phone { height: calc(100dvh - 130px); }
+  .brand-row p { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ====================== Sahifa sarlavhasi ====================== -->
+  <header class="page-head">
+    <div class="brand-row">
+      <div class="brand-logo">🛍</div>
+      <div>
+        <h1>Telegram botlar prototipi</h1>
+        <p>Sotuv boti + Admin boti · interaktiv demo</p>
+      </div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab is-active" data-action="tab" data-id="shop">🛒 Sotuv boti</button>
+      <button class="tab" data-action="tab" data-id="admin">🔐 Admin boti</button>
+    </div>
+  </header>
+
+  <!-- ====================== Telefon ramkasi ====================== -->
+  <div class="phone">
+    <div id="app" class="app"></div>
+  </div>
+
+  <footer class="page-foot">
+    <span>Prototip: real to‘lov va Telegram API ishlatilmaydi.</span>
+    <button class="link-btn" data-action="reset-demo">♻️ Demoni tiklash</button>
+  </footer>
+
+</div>
+
+<script>
+/* ============================================================
+   0. YORDAMCHI FUNKSIYALAR
+   ============================================================ */
+
+/** Raqamni 1 234 567 ko‘rinishida formatlaydi */
+const nf = new Intl.NumberFormat('ru-RU');
+const num = (n) => nf.format(Math.round(n));
+/** Summani "1 234 567 so‘m" ko‘rinishida qaytaradi */
+const sum = (n) => num(n) + ' so‘m';
+
+/** Bir necha kun oldingi vaqtni ISO ko‘rinishida qaytaradi (mock ma’lumotlar uchun) */
+function ago(days, hh, mm) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  d.setHours(hh || 12, mm || 0, 0, 0);
+  return d.toISOString();
+}
+
+/** Sanani "25.11.2026, 10:05" ko‘rinishida qaytaradi */
+function fmtDate(iso) {
+  const d = new Date(iso);
+  const p = (v) => String(v).padStart(2, '0');
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Faqat vaqt: "10:05" */
+function fmtTime(iso) {
+  const d = new Date(iso);
+  const p = (v) => String(v).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** HTML uchun xavfsiz matn */
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/** Kichik toast xabari */
+let toastTimer = null;
+function toast(message) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+/* ============================================================
+   1. MA’LUMOTLAR (keyinchalik backendga ko‘chirish uchun asos)
+   ============================================================ */
+
+/** Whitelist: Telegram ID -> rol */
+const WHITELIST = {
+  '123456789': 'owner',   // siz
+  '987654321': 'viewer'   // sherik (faqat hisobot)
+};
+
+/** Promo-kodlar = sheriklar. Har bir buyurtmada "manba" shu kod bo‘ladi. */
+const PARTNERS = [
+  { code: 'ALI10', name: 'Ali Valiyev', username: '@ali_shop', share: 0.5 },
+  { code: 'VALI10', name: 'Vali Karimov', username: '@vali_shop', share: 0.5 }
+];
+
+/**
+ * Katalog: kategoriya -> paketlar.
+ * price  — mijoz to‘laydigan narx (so‘m)
+ * cost   — supplier tannarxi (so‘m) => foyda = price - cost
+ */
+const CATEGORIES = [
+  {
+    id: 'pubg', name: 'PUBG Mobile UC', emoji: '🎯',
+    idLabel: 'Player ID', hint: 'Masalan: 5123456789',
+    packages: [
+      { id: 'pubg-60',   name: '60 UC',   price: 13000,   cost: 9600 },
+      { id: 'pubg-325',  name: '325 UC',  price: 60000,   cost: 44000 },
+      { id: 'pubg-660',  name: '660 UC',  price: 115000,  cost: 84000 },
+      { id: 'pubg-1800', name: '1800 UC', price: 285000,  cost: 208000 },
+      { id: 'pubg-3850', name: '3850 UC', price: 590000,  cost: 432000 },
+      { id: 'pubg-8100', name: '8100 UC', price: 1190000, cost: 872000 }
+    ]
+  },
+  {
+    id: 'premium', name: 'Telegram Premium', emoji: '💎',
+    idLabel: 'Telegram username', hint: 'Masalan: @username',
+    packages: [
+      { id: 'tg-3',  name: '3 oy',  price: 175000, cost: 123000 },
+      { id: 'tg-6',  name: '6 oy',  price: 235000, cost: 166000 },
+      { id: 'tg-12', name: '12 oy', price: 425000, cost: 300000 }
+    ]
+  },
+  {
+    id: 'ff', name: 'Free Fire', emoji: '🔥',
+    idLabel: 'Player ID', hint: 'Masalan: 123456789',
+    packages: [
+      { id: 'ff-115',  name: '115 olmos',  price: 15000,  cost: 11000 },
+      { id: 'ff-310',  name: '310 olmos',  price: 39000,  cost: 28400 },
+      { id: 'ff-620',  name: '620 olmos',  price: 76000,  cost: 55500 },
+      { id: 'ff-1240', name: '1240 olmos', price: 149000, cost: 109000 }
+    ]
+  },
+  {
+    id: 'steam', name: 'Steam Wallet', emoji: '🎮',
+    idLabel: 'Steam login', hint: 'Masalan: steam_user',
+    packages: [
+      { id: 'steam-5',  name: '$5',  price: 79000,  cost: 58000 },
+      { id: 'steam-10', name: '$10', price: 152000, cost: 111000 },
+      { id: 'steam-20', name: '$20', price: 298000, cost: 218000 },
+      { id: 'steam-50', name: '$50', price: 735000, cost: 538000 }
+    ]
+  },
+  {
+    id: 'ml', name: 'Mobile Legends', emoji: '⚔️',
+    idLabel: 'Player ID', hint: 'Masalan: 987654321',
+    packages: [
+      { id: 'ml-86',  name: '86 olmos',  price: 22000,  cost: 16000 },
+      { id: 'ml-172', name: '172 olmos', price: 43000,  cost: 31400 },
+      { id: 'ml-257', name: '257 olmos', price: 64000,  cost: 46800 },
+      { id: 'ml-706', name: '706 olmos', price: 168000, cost: 123000 }
+    ]
+  },
+  {
+    id: 'roblox', name: 'Roblox', emoji: '🟥',
+    idLabel: 'Roblox username', hint: 'Masalan: roblox_user',
+    packages: [
+      { id: 'rbx-400',  name: '400 Robux',  price: 59000,  cost: 43000 },
+      { id: 'rbx-800',  name: '800 Robux',  price: 115000, cost: 84000 },
+      { id: 'rbx-1700', name: '1700 Robux', price: 235000, cost: 172000 }
+    ]
+  }
+];
+
+/**
+ * Boshlang‘ich (bozor) narxlar zaxira nusxasi.
+ * "↺ Boshlang‘ich narxlar" tugmasi shu qiymatlarni qaytaradi.
+ */
+const DEFAULT_PRICES = (() => {
+  const map = {};
+  CATEGORIES.forEach((cat) => cat.packages.forEach((p) => {
+    map[p.id] = { price: p.price, cost: p.cost };
+  }));
+  return map;
+})();
+
+/** Narxlar localStorage’da saqlanadi — sahifa yangilanganda yo‘qolmaydi */
+const PRICE_KEY = 'tg-shop-prices-v1';
+
+/** Narxlarga o‘zgartirish kiritish (faqat musbat/to‘g‘ri qiymatlar) */
+function applyPrices(map) {
+  CATEGORIES.forEach((cat) => cat.packages.forEach((pkg) => {
+    const v = map[pkg.id];
+    if (!v) return;
+    if (Number.isFinite(v.price) && v.price > 0) pkg.price = Math.round(v.price);
+    if (Number.isFinite(v.cost) && v.cost >= 0) pkg.cost = Math.round(v.cost);
+  }));
+}
+
+/** Saqlangan narxlarni yuklash (xato bo‘lsa — jimgina e’tiborsiz qoldiramiz) */
+function loadSavedPrices() {
+  try {
+    const raw = localStorage.getItem(PRICE_KEY);
+    if (!raw) return;
+    const map = JSON.parse(raw);
+    if (map && typeof map === 'object') applyPrices(map);
+  } catch (e) {
+    /* localStorage mavjud bo‘lmasa ham prototip ishlayveradi */
+  }
+}
+
+loadSavedPrices();
+
+/* ---------- Narxlar sinxroni: serverdagi umumiy baza ---------- */
+const PRICES_API = '/api/prices';
+const SYNC_POLL_MS = 60000;
+let pricesDirty = false;
+
+/** Narxlarni localStorage'ga zaxira nusxa qilib qo‘yamiz (oflayn uchun) */
+function cachePrices(map) {
+  try {
+    localStorage.setItem(PRICE_KEY, JSON.stringify(map));
+  } catch (e) {
+    /* localStorage yo‘q bo‘lsa ham davom etamiz */
+  }
+}
+
+/** Serverdan kelgan narxlar joriy narxlardan farq qiladimi? */
+function pricesEqual(map) {
+  return CATEGORIES.every((cat) => cat.packages.every((pkg) => {
+    const v = map[pkg.id];
+    if (!v) return true; // bazada yo‘q paket o‘zgarmaydi
+    return Math.round(Number(v.price)) === pkg.price && Math.round(Number(v.cost)) === pkg.cost;
+  }));
+}
+
+/** Ekranni avtomatik qayta chizish xavfsizmi? (yozilayotgan maydonlarni yo‘qotmaslik uchun) */
+function canAutoRender() {
+  if (state.tab === 'shop') return ['start', 'catalog', 'product'].indexOf(state.shopScreen) !== -1;
+  return state.adminScreen === 'prices' && !pricesDirty;
+}
+
+/** Narxlarni serverdan olish */
+async function refreshPrices(opts) {
+  const quiet = !!(opts && opts.quiet);
+  try {
+    const res = await fetch(PRICES_API, { headers: { accept: 'application/json' }, cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const map = (data && data.prices) || {};
+    const changed = !pricesEqual(map);
+
+    applyPrices(map);
+    if (changed) cachePrices(map);
+    state.sync.online = true;
+    state.sync.updatedAt = data.updatedAt || null;
+    state.sync.note = '';
+
+    if (changed) {
+      if (!quiet) toast('☁️ Narxlar umumiy bazadan yangilandi');
+      if (canAutoRender()) render();
+    }
+  } catch (e) {
+    state.sync.online = false;
+    state.sync.note = 'Serverga ulanmadi — narxlar shu qurilmada saqlanadi.';
+    if (state.adminScreen === 'prices' && !pricesDirty) render();
+  }
+}
+
+/** Kategoriyani id bo‘yicha topish */
+const findCat = (id) => CATEGORIES.find((c) => c.id === id);
+
+/** Paketni id bo‘yicha topish: { cat, pkg } */
+function findPkg(id) {
+  for (const cat of CATEGORIES) {
+    const pkg = cat.packages.find((p) => p.id === id);
+    if (pkg) return { cat, pkg };
+  }
+  return null;
+}
+
+/* ---------- Mock buyurtmalar ----------
+   status: 'pending' | 'delivered' | 'rejected'
+   code:   promo-kod (manba) yoki 'ORGANIK'
+----------------------------------------- */
+let ORDER_SEQ = 1049;
+
+function buildOrders() {
+  return [
+    // Kutilayotgan buyurtmalar (admin tasdiqlashi kerak)
+    { id: 1049, customer: 'Kamola Sattorova', username: '@kamola_s', categoryId: 'roblox', category: 'Roblox',
+      item: '800 Robux', price: 115000, cost: 84000, code: 'ALI10', status: 'pending',
+      playerId: 'kamola_rbx', created: ago(0, 11, 12), receipt: 'chek-kamola.jpg' },
+
+    { id: 1048, customer: 'Jasur Mahmudov', username: '@jasur_m', categoryId: 'ml', category: 'Mobile Legends',
+      item: '257 olmos', price: 64000, cost: 46800, code: 'VALI10', status: 'pending',
+      playerId: '987654321', created: ago(0, 10, 48), receipt: 'chek-jasur.png' },
+
+    // Yetkazilgan buyurtmalar (foyda hisobiga kiradi)
+    { id: 1047, customer: 'Sardor To‘rayev', username: '@sardor_t', categoryId: 'ff', category: 'Free Fire',
+      item: '310 olmos', price: 39000, cost: 28400, code: 'VALI10', status: 'delivered',
+      playerId: '445566778', created: ago(0, 9, 20), deliveredAt: ago(0, 9, 34), receipt: 'chek-sardor.jpg' },
+
+    { id: 1046, customer: 'Dilnoza Karimova', username: '@dilnoza_k', categoryId: 'premium', category: 'Telegram Premium',
+      item: '12 oy', price: 449000, cost: 318000, code: 'VALI10', status: 'delivered',
+      playerId: '@dilnoza_k', created: ago(1, 14, 2), deliveredAt: ago(1, 14, 18), receipt: 'chek-dilnoza.jpg' },
+
+    { id: 1045, customer: 'Aziz Rahimov', username: '@aziz_r', categoryId: 'pubg', category: 'PUBG Mobile UC',
+      item: '1800 UC', price: 285000, cost: 208000, code: 'ALI10', status: 'delivered',
+      playerId: '5123456789', created: ago(0, 10, 5), deliveredAt: ago(0, 10, 19), receipt: 'chek-aziz.jpg' },
+
+    { id: 1044, customer: 'Bekzod Nazarov', username: '@bekzod_n', categoryId: 'steam', category: 'Steam Wallet',
+      item: '$10', price: 152000, cost: 111000, code: 'VALI10', status: 'rejected',
+      playerId: 'bekzod_steam', created: ago(6, 11, 20), receipt: 'chek-bekzod.jpg' },
+
+    { id: 1043, customer: 'Gulnora Yusupova', username: '@gulnora_y', categoryId: 'pubg', category: 'PUBG Mobile UC',
+      item: '60 UC', price: 13000, cost: 9600, code: 'ORGANIK', status: 'delivered',
+      playerId: '5987654321', created: ago(12, 16, 0), deliveredAt: ago(12, 16, 11), receipt: 'chek-gulnora.jpg' },
+
+    { id: 1042, customer: 'Otabek Qodirov', username: '@otabek_q', categoryId: 'pubg', category: 'PUBG Mobile UC',
+      item: '8100 UC', price: 1190000, cost: 872000, code: 'ALI10', status: 'delivered',
+      playerId: '5778899001', created: ago(20, 19, 40), deliveredAt: ago(20, 20, 2), receipt: 'chek-otabek.jpg' }
+  ];
+}
+
+/* ---------- Mock xarajatlar ----------
+   type: 'Reklama' | 'Qaytarish'
+----------------------------------------- */
+let EXPENSE_SEQ = 5;
+
+function buildExpenses() {
+  return [
+    { id: 4, type: 'Qaytarish', label: 'Buyurtma #1036 qaytarildi', amount: 65000, date: ago(4, 12, 30) },
+    { id: 3, type: 'Reklama', label: 'Telegram kanallarda post', amount: 150000, date: ago(5, 18, 0) },
+    { id: 2, type: 'Qaytarish', label: 'Buyurtma #1033 qaytarildi', amount: 45000, date: ago(12, 15, 10) },
+    { id: 1, type: 'Reklama', label: 'Instagram target', amount: 150000, date: ago(1, 20, 15) }
+  ];
+}
+
+let ORDERS = buildOrders();
+let EXPENSES = buildExpenses();
+
+/* ---------- Ilova holati ---------- */
+const state = {
+  tab: 'shop',              // 'shop' | 'admin'
+
+  // Sotuv boti
+  shopScreen: 'start',      // start | catalog | product | order | payment | status
+  categoryId: null,
+  packageId: null,
+  playerId: '',
+  promo: '',
+  receipt: null,            // { name, url }
+  orderId: null,            // joriy buyurtma raqami
+
+  // Admin boti
+  adminScreen: 'login',     // login | dashboard | orders | profit | partners
+  role: null,               // 'owner' | 'viewer'
+  userId: null,
+  orderFilter: 'all',       // all | pending | delivered | rejected
+  partnerFilter: 'all',     // all | ALI10 | VALI10
+
+  // Narxlar sinxroni (umumiy baza)
+  adminPricesPin: '',       // PIN faqat shu sessiyada xotirada saqlanadi
+  sync: { online: null, updatedAt: null, saving: false, note: '' }
+};
+
+/* ============================================================
+   2. HISOB-KITOBLAR (sof foyda)
+   ============================================================ */
+
+/** Davr boshlanish sanasi */
+function periodStart(period) {
+  const now = new Date();
+  const start = new Date(now);
+  if (period === 'today') {
+    start.setHours(0, 0, 0, 0);
+  } else if (period === 'week') {
+    const dow = (now.getDay() + 6) % 7; // dushanba = 0
+    start.setDate(now.getDate() - dow);
+    start.setHours(0, 0, 0, 0);
+  } else if (period === 'month') {
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+  } else {
+    start.setFullYear(2000, 0, 1);
+  }
+  return start;
+}
+
+/** Davr uchun moliyaviy ko‘rsatkichlar: tushum, tannarx, reklama, qaytarish, sof foyda */
+function profitStats(period) {
+  const start = periodStart(period);
+
+  const delivered = ORDERS.filter(
+    (o) => o.status === 'delivered' && new Date(o.deliveredAt || o.created) >= start
+  );
+
+  const revenue = delivered.reduce((s, o) => s + o.price, 0);
+  const cost = delivered.reduce((s, o) => s + o.cost, 0);
+
+  const exps = EXPENSES.filter((e) => new Date(e.date) >= start);
+  const ads = exps.filter((e) => e.type === 'Reklama').reduce((s, e) => s + e.amount, 0);
+  const refunds = exps.filter((e) => e.type === 'Qaytarish').reduce((s, e) => s + e.amount, 0);
+
+  return {
+    orders: delivered.length,
+    revenue,
+    cost,
+    ads,
+    refunds,
+    net: revenue - cost - ads - refunds
+  };
+}
+
+/** Buyurtmalar holati bo‘yicha umumiy soni */
+function orderCounts() {
+  return {
+    total: ORDERS.length,
+    pending: ORDERS.filter((o) => o.status === 'pending').length,
+    delivered: ORDERS.filter((o) => o.status === 'delivered').length,
+    rejected: ORDERS.filter((o) => o.status === 'rejected').length
+  };
+}
+
+/**
+ * Bitta promo-kod (sherik) bo‘yicha hisobot.
+ * Reklama va qaytarish xarajatlari tushum ulushiga mutanosib taqsimlanadi.
+ */
+function partnerStats(code) {
+  const delivered = ORDERS.filter((o) => o.status === 'delivered' && o.code === code);
+  const revenue = delivered.reduce((s, o) => s + o.price, 0);
+  const cost = delivered.reduce((s, o) => s + o.cost, 0);
+
+  const totalRevenue = ORDERS
+    .filter((o) => o.status === 'delivered')
+    .reduce((s, o) => s + o.price, 0);
+
+  const share = totalRevenue > 0 ? revenue / totalRevenue : 0;
+
+  const allAds = EXPENSES.filter((e) => e.type === 'Reklama').reduce((s, e) => s + e.amount, 0);
+  const allRefunds = EXPENSES.filter((e) => e.type === 'Qaytarish').reduce((s, e) => s + e.amount, 0);
+
+  const ads = Math.round(allAds * share);
+  const refunds = Math.round(allRefunds * share);
+  const net = Math.round(revenue - cost - ads - refunds);
+
+  const partner = PARTNERS.find((p) => p.code === code);
+
+  return {
+    code,
+    name: partner ? partner.name : 'Promo-siz (organik)',
+    share: partner ? partner.share : 0,
+    orders: delivered.length,
+    allOrders: ORDERS.filter((o) => o.code === code).length,
+    revenue,
+    cost,
+    ads,
+    refunds,
+    net,
+    cut: partner ? Math.round(net * partner.share) : 0
+  };
+}
+
+/* ============================================================
+   3. RENDER — umumiy
+   ============================================================ */
+
+const app = document.getElementById('app');
+let shownStatus = null; // holat ekranida oxirgi ko‘rsatilgan status (sinxronizatsiya uchun)
+
+function render() {
+  app.innerHTML = state.tab === 'shop' ? renderShop() : renderAdmin();
+
+  // Tablarning aktiv ko‘rinishi
+  document.querySelectorAll('.tab').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.id === state.tab);
+  });
+
+  // Chat ekranlarida pastga scroll qilamiz (yangi xabar effekti)
+  const body = app.querySelector('.tg-body');
+  if (body && state.tab === 'shop' && (state.shopScreen === 'start' || state.shopScreen === 'catalog')) {
+    body.scrollTop = body.scrollHeight;
+  }
+}
+
+/* ============================================================
+   4. SOTUV BOTI — EKRANLAR
+   ============================================================ */
+
+function renderShop() {
+  return `<div class="screen">${shopHeader()}<div class="tg-body chat-bg">${shopBody()}</div></div>`;
+}
+
+/** Sotuv botining yuqori paneli (orqaga + bot nomi + boshiga) */
+function shopHeader() {
+  const isStart = state.shopScreen === 'start';
+  return `
+    <header class="tg-top">
+      <button class="icon-btn" data-action="shop-back" aria-label="Orqaga" ${isStart ? 'disabled' : ''}>‹</button>
+      <div class="tg-title-wrap">
+        <div class="avatar">🛍</div>
+        <div>
+          <div class="tg-title">UC Shop Bot</div>
+          <div class="tg-sub"><span class="dot-online"></span>bot · onlayn</div>
+        </div>
+      </div>
+      <button class="icon-btn" data-action="shop-home" title="Boshiga qaytish" aria-label="Boshiga">⌂</button>
+    </header>`;
+}
+
+/** Joriy sotuv ekranining ichki qismi */
+function shopBody() {
+  switch (state.shopScreen) {
+    case 'catalog': return shopCatalog();
+    case 'product': return shopProduct();
+    case 'order': return shopOrder();
+    case 'payment': return shopPayment();
+    case 'status': return shopStatus();
+    default: return shopStart();
+  }
+}
+
+/* ---------- 1) Start ekrani ---------- */
+function shopStart() {
+  return `
+    <div class="msg bot">
+      <div class="bubble">
+        <b>Assalomu alaykum! 👋</b><br>
+        <b>UC Shop</b> — PUBG Mobile UC, Telegram Premium, Free Fire, Steam, Mobile Legends
+        va Roblox uchun tezkor xizmat.
+        <div class="tiny" style="color:#9aabb8">${fmtTime(new Date().toISOString())}</div>
+      </div>
+    </div>
+
+    <div class="msg bot">
+      <div class="bubble">
+        Katalogdan kerakli mahsulotni tanlang, to‘lovni kartaga o‘tkazing va chekni yuboring.
+        Admin tasdiqlagach buyurtma yetkaziladi ✅
+        <div class="kb">
+          <button class="kb-btn kb-main" data-action="shop-catalog">🛒 Katalogni ko‘rish</button>
+          <button class="kb-btn" data-action="shop-help">
+            <span class="kb-emoji">ℹ️</span>
+            <span class="kb-name">Qanday ishlaydi?</span>
+          </button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ---------- 2) Katalog ekrani ---------- */
+function shopCatalog() {
+  const cards = CATEGORIES.map((cat) => {
+    const min = Math.min(...cat.packages.map((p) => p.price));
+    return `
+      <button class="cat-card" data-action="shop-cat" data-id="${cat.id}">
+        <span class="cc-emoji">${cat.emoji}</span>
+        <span class="cc-name">${cat.name}</span>
+        <span class="cc-from">${sum(min)} dan</span>
+      </button>`;
+  }).join('');
+
+  return `
+    <div class="msg bot">
+      <div class="bubble" style="max-width:100%">
+        <span class="bubble-title">📦 Kategoriyani tanlang</span>
+        Barcha mahsulotlar rasmiy va tezkor yetkaziladi.
+        <div class="cat-grid">${cards}</div>
+      </div>
+    </div>
+
+    <div class="msg bot">
+      <div class="bubble">
+        Savolingiz bormi? Promo-kodingiz bo‘lsa, buyurtma vaqtida kiritishni unutmang 🎁
+      </div>
+    </div>`;
+}
+
+/* ---------- 3) Mahsulot ichidagi paketlar ---------- */
+function shopProduct() {
+  const cat = findCat(state.categoryId);
+  if (!cat) return emptyState('Kategoriya topilmadi');
+
+  const buttons = cat.packages.map((p) => `
+    <button class="kb-btn" data-action="shop-pkg" data-id="${p.id}">
+      <span class="kb-emoji">${cat.emoji}</span>
+      <span class="kb-name">${p.name}</span>
+      <span class="kb-price">${num(p.price)} so‘m</span>
+    </button>`).join('');
+
+  return `
+    <div class="msg bot">
+      <div class="bubble" style="max-width:100%">
+        <span class="bubble-title">${cat.emoji} ${cat.name}</span>
+        Kerakli paketni tanlang:
+        <div class="kb">${buttons}</div>
+      </div>
+    </div>
+
+    <div class="msg bot">
+      <div class="bubble">
+        Narxlar so‘mda ko‘rsatilgan. Paketni tanlagandan so‘ng hisob ma’lumotlarini kiritasiz.
+      </div>
+    </div>`;
+}
+
+/* ---------- 4) Buyurtma ekrani (Player ID / username) ---------- */
+function shopOrder() {
+  const found = findPkg(state.packageId);
+  if (!found) return emptyState('Paket topilmadi');
+  const { cat, pkg } = found;
+
+  return `
+    <div class="msg bot">
+      <div class="bubble">
+        <span class="bubble-title">Sizning tanlovingiz</span>
+        ${cat.emoji} <b>${cat.name}</b> — <b>${pkg.name}</b><br>
+        Narx: <b style="color:var(--blue)">${sum(pkg.price)}</b>
+      </div>
+    </div>
+
+    <div class="msg bot">
+      <div class="bubble">
+        <label class="field-label" for="playerId">${cat.idLabel}</label>
+        <input id="playerId" class="field" placeholder="${esc(cat.hint)}" value="${esc(state.playerId)}"
+               autocomplete="off" spellcheck="false">
+
+        <label class="field-label" for="promo">Promo-kod (manba) <span class="muted">— ixtiyoriy</span></label>
+        <input id="promo" class="field" placeholder="ALI10 yoki VALI10" value="${esc(state.promo)}"
+               autocomplete="off" spellcheck="false">
+
+        <div class="form-err" id="orderErr"></div>
+
+        <div class="btn-row">
+          <button class="btn btn-ghost" data-action="shop-back">‹ Orqaga</button>
+          <button class="btn btn-primary" data-action="shop-order-submit">Buyurtma berish</button>
+        </div>
+        <p class="tiny" style="color:#9aabb8">Keyingi qadamda to‘lov chekini yuborasiz.</p>
+      </div>
+    </div>`;
+}
+
+/* ---------- 5) To‘lov ekrani ---------- */
+function shopPayment() {
+  const found = findPkg(state.packageId);
+  if (!found) return emptyState('Paket topilmadi');
+  const { pkg } = found;
+
+  const receiptHTML = state.receipt
+    ? `<div class="receipt-zone" data-action="receipt-pick">
+         ${state.receipt.url
+            ? `<img class="rz-img" src="${state.receipt.url}" alt="Chek">`
+            : `<div class="rz-icon">🧾</div>`}
+         <div class="rz-ok">✅ Chek tanlandi</div>
+         <div class="rz-file">${esc(state.receipt.name)}</div>
+         <div class="rz-sub">Boshqa rasm tanlash uchun bosing</div>
+       </div>`
+    : `<div class="receipt-zone" data-action="receipt-pick">
+         <div class="rz-icon">📤</div>
+         <div class="rz-title">Chekni yuklang</div>
+         <div class="rz-sub">Skrinshot yoki rasm (JPG, PNG)</div>
+       </div>`;
+
+  return `
+    <div class="msg bot">
+      <div class="bubble" style="max-width:100%">
+        <span class="bubble-title">💳 To‘lov ma’lumotlari</span>
+        Quyidagi kartaga <b>${sum(pkg.price)}</b> o‘tkazing va chekni yuboring.
+
+        <div class="pay-card">
+          <div class="pay-row"><span>Karta raqami</span><b class="mono">8600 0492 1234 5678</b></div>
+          <div class="pay-row"><span>Qabul qiluvchi</span><b>A. Valiyev (UC Shop)</b></div>
+          <div class="pay-row"><span>To‘lov summasi</span><b class="pay-amount">${sum(pkg.price)}</b></div>
+          <button class="btn btn-ghost btn-sm" data-action="copy-card">📋 Kartani nusxalash</button>
+        </div>
+
+        ${receiptHTML}
+        <input type="file" id="receiptInput" accept="image/*" hidden>
+
+        ${state.receipt ? '' : `<button class="link-btn" data-action="receipt-demo" style="margin-top:8px">Namuna chek bilan davom etish</button>`}
+
+        <button class="btn btn-primary w-full" data-action="shop-pay-submit" ${state.receipt ? '' : 'disabled'}
+                style="margin-top:10px">✅ Chek yuborish</button>
+        <p class="tiny" style="color:#9aabb8">To‘lovni 15 daqiqa ichida amalga oshiring. Chek admin tomonidan tekshiriladi.</p>
+      </div>
+    </div>
+
+    <div class="msg bot">
+      <div class="bubble">
+        ⚠️ <b>Diqqat:</b> bu prototip — haqiqiy to‘lov amalga oshirilmaydi.
+      </div>
+    </div>`;
+}
+
+/* ---------- 6) Holat ekrani ---------- */
+function shopStatus() {
+  const order = ORDERS.find((o) => o.id === state.orderId);
+  if (!order) return emptyState('Buyurtma topilmadi');
+
+  shownStatus = order.status; // sinxronizatsiya uchun eslab qolamiz
+
+  const meta = {
+    pending: {
+      emoji: '⏳', cls: 'is-pending', title: 'To‘lov tekshirilmoqda…',
+      text: 'Chekingiz admin tomonidan tekshirilmoqda. Odatda 5–15 daqiqa ichida tasdiqlanadi.'
+    },
+    delivered: {
+      emoji: '✅', cls: 'is-done', title: 'Yetkazildi',
+      text: 'Buyurtmangiz muvaffaqiyatli yetkazildi. Xaridingiz uchun rahmat!'
+    },
+    rejected: {
+      emoji: '✖', cls: 'is-rejected', title: 'Rad etildi',
+      text: 'To‘lov cheki tasdiqlanmadi. Iltimos, qo‘llab-quvvatlash xizmatiga murojaat qiling.'
+    }
+  }[order.status] || { emoji: 'ℹ️', cls: '', title: 'Holat', text: '' };
+
+  // Timeline qadamlari
+  const steps = [
+    { title: 'Buyurtma qabul qilindi', sub: fmtDate(order.created), state: 'done' },
+    {
+      title: 'To‘lov tekshirildi',
+      sub: order.status === 'pending' ? 'Admin tekshiruvi davom etmoqda…'
+         : order.status === 'delivered' ? 'Chek tasdiqlandi' : 'Chek tasdiqlanmadi',
+      state: order.status === 'pending' ? 'active' : order.status === 'delivered' ? 'done' : 'fail'
+    },
+    {
+      title: 'Yetkazildi',
+      sub: order.status === 'delivered'
+        ? fmtDate(order.deliveredAt || order.created)
+        : order.status === 'rejected' ? 'Bekor qilindi' : 'Kutilmoqda',
+      state: order.status === 'delivered' ? 'done' : 'todo'
+    }
+  ];
+
+  const timeline = steps.map((s) => `
+    <div class="tl-step ${s.state === 'done' ? 'done' : ''} ${s.state === 'active' ? 'active' : ''} ${s.state === 'fail' ? 'fail' : ''}">
+      <div class="tl-dot">${s.state === 'done' ? '✓' : s.state === 'active' ? '•' : s.state === 'fail' ? '✕' : '•'}</div>
+      <div class="tl-body">
+        <div class="tl-title">${s.title}</div>
+        <div class="tl-sub">${s.sub}</div>
+      </div>
+    </div>`).join('');
+
+  const actions = order.status === 'pending'
+    ? `<div class="btn-row">
+         <button class="btn btn-ghost" data-action="shop-catalog">🛒 Katalog</button>
+         <button class="btn btn-primary" data-action="shop-status-refresh">🔄 Holatni yangilash</button>
+       </div>`
+    : order.status === 'delivered'
+      ? `<div class="btn-row">
+           <button class="btn btn-ghost" data-action="shop-home">⌂ Bosh sahifa</button>
+           <button class="btn btn-primary" data-action="shop-catalog">🛒 Yangi xarid</button>
+         </div>`
+      : `<div class="btn-row">
+           <button class="btn btn-ghost" data-action="shop-catalog">🛒 Katalog</button>
+           <button class="btn btn-primary" data-action="shop-retry">🔁 Qayta urinish</button>
+         </div>`;
+
+  return `
+    <div class="status-hero ${meta.cls}">
+      <div class="status-emoji">${meta.emoji}</div>
+      <div class="status-title">${meta.title}</div>
+      <div class="status-text">${meta.text}</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-row"><span>Buyurtma</span><b>#${order.id}</b></div>
+      <div class="info-row"><span>Mahsulot</span><b>${esc(order.item)}</b></div>
+      <div class="info-row"><span>Kategoriya</span><b>${esc(order.category)}</b></div>
+      <div class="info-row"><span>Hisob</span><b>${esc(order.playerId || '—')}</b></div>
+      <div class="info-row"><span>Manba</span><b>${esc(order.code)}</b></div>
+      <div class="info-row total"><span>Summa</span><b>${sum(order.price)}</b></div>
+    </div>
+
+    <div class="info-card">
+      <div class="timeline">${timeline}</div>
+    </div>
+
+    ${order.status === 'pending'
+      ? `<p class="tiny" style="color:#9aabb8;text-align:center;margin:12px 4px 0">
+           Admin botda buyurtma tasdiqlangach bu ekran avtomatik yangilanadi.
+         </p>`
+      : ''}
+
+    ${actions}`;
+}
+
+function emptyState(text) {
+  return `<div class="empty"><span class="empty-ico">🗂</span>${esc(text)}</div>`;
+}
+
+/* ============================================================
+   5. ADMIN BOTI — EKRANLAR
+   ============================================================ */
+
+function renderAdmin() {
+  if (!state.role) return `<div class="screen">${adminLogin()}</div>`;
+
+  const screens = {
+    dashboard: adminDashboard,
+    orders: adminOrders,
+    profit: adminProfit,
+    partners: adminPartners,
+    prices: adminPrices
+  };
+  const body = (screens[state.adminScreen] || adminDashboard)();
+  return `<div class="screen">${body}</div>`;
+}
+
+/** Admin yuqori paneli */
+function adminHeader(title, sub) {
+  const isOwner = state.role === 'owner';
+  return `
+    <header class="admin-top">
+      <div class="at-title-wrap">
+        <div class="at-title">${esc(title)}</div>
+        <div class="at-sub">${esc(sub)}</div>
+      </div>
+      <span class="spacer"></span>
+      <span class="role-chip ${isOwner ? '' : 'viewer'}">${isOwner ? '👑 owner' : '👁 viewer'}</span>
+      <button class="icon-btn ghost" data-action="admin-logout">Chiqish</button>
+    </header>`;
+}
+
+/** Pastki navigatsiya */
+function adminNav() {
+  const items = [
+    { id: 'dashboard', ico: '📊', label: 'Bosh sahifa' },
+    { id: 'orders', ico: '📦', label: 'Buyurtmalar' },
+    { id: 'profit', ico: '💰', label: 'Sof foyda' },
+    { id: 'partners', ico: '🤝', label: 'Sheriklar' },
+    { id: 'prices', ico: '🏷', label: 'Narxlar' }
+  ];
+  const pending = ORDERS.filter((o) => o.status === 'pending').length;
+
+  return `<nav class="nav">
+    ${items.map((it) => `
+      <button class="nav-btn ${state.adminScreen === it.id ? 'is-active' : ''}" data-action="admin-nav" data-id="${it.id}">
+        <span class="nav-ico">${it.ico}</span>
+        ${it.label}
+        ${it.id === 'orders' && pending ? `<span class="nav-dot">${pending}</span>` : ''}
+      </button>`).join('')}
+  </nav>`;
+}
+
+/* ---------- 1) Kirish ekrani (whitelist) ---------- */
+function adminLogin() {
+  return `
+    <header class="admin-top">
+      <div class="at-title-wrap">
+        <div class="at-title">Admin bot</div>
+        <div class="at-sub">Faqat ruxsat berilgan foydalanuvchilar</div>
+      </div>
+      <span class="spacer"></span>
+      <span class="role-chip">🔒 himoyalangan</span>
+    </header>
+
+    <div class="login-wrap">
+      <div class="login-ico">🛡</div>
+      <div class="login-title">Admin panelga kirish</div>
+      <div class="login-sub">Telegram ID’ingizni kiriting. ID whitelistda bo‘lsa, panel ochiladi.</div>
+
+      <div>
+        <label class="field-label" for="tgId">Sizning Telegram ID’ingiz</label>
+        <input id="tgId" class="field" inputmode="numeric" placeholder="Masalan: 123456789" autocomplete="off">
+        <div class="form-err" id="loginErr"></div>
+      </div>
+
+      <div class="id-chips">
+        <button class="id-chip" data-action="fill-id" data-id="123456789">👑 Owner: 123456789</button>
+        <button class="id-chip" data-action="fill-id" data-id="987654321">👁 Viewer: 987654321</button>
+      </div>
+
+      <button class="btn btn-primary w-full" data-action="admin-login">Kirish →</button>
+
+      <p class="tiny" style="text-align:center;color:#9aabb8">
+        Bu prototip: owner hamma narsani o‘zgartiradi, viewer faqat hisobotni ko‘radi.
+      </p>
+    </div>`;
+}
+
+/* ---------- 2) Dashboard ---------- */
+function adminDashboard() {
+  const today = profitStats('today');
+  const week = profitStats('week');
+  const month = profitStats('month');
+  const c = orderCounts();
+
+  const pending = ORDERS
+    .filter((o) => o.status === 'pending')
+    .sort((a, b) => new Date(b.created) - new Date(a.created))
+    .slice(0, 2)
+    .map((o) => orderCard(o))
+    .join('');
+
+  return `
+    ${adminHeader('Bosh sahifa', 'Umumiy ko‘rsatkichlar')}
+    <div class="admin-body">
+
+      <section class="hero-card">
+        <div class="hero-label">Bugungi sof foyda</div>
+        <div class="hero-value">${sum(today.net)}</div>
+        <div class="hero-sub">
+          Tushum ${sum(today.revenue)} · xarajat ${sum(today.cost + today.ads + today.refunds)}
+        </div>
+        <div class="hero-split">
+          <div><span>Hafta</span><b class="${week.net < 0 ? 'neg' : ''}">${sum(week.net)}</b></div>
+          <div><span>Oy</span><b class="${month.net < 0 ? 'neg' : ''}">${sum(month.net)}</b></div>
+        </div>
+      </section>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-num">${c.total}</div><div class="stat-lbl">Jami buyurtmalar</div></div>
+        <div class="stat warn"><div class="stat-num">${c.pending}</div><div class="stat-lbl">Kutilayotgan</div></div>
+        <div class="stat ok"><div class="stat-num">${c.delivered}</div><div class="stat-lbl">Yetkazilgan</div></div>
+        <div class="stat bad"><div class="stat-num">${c.rejected}</div><div class="stat-lbl">Rad etilgan</div></div>
+      </div>
+
+      <div class="sec-head">
+        <span class="sec-title">Kutilayotgan buyurtmalar</span>
+        <button class="sec-link" data-action="admin-nav" data-id="orders">Barchasi →</button>
+      </div>
+
+      ${pending || `<div class="empty"><span class="empty-ico">✅</span>Kutilayotgan buyurtma yo‘q</div>`}
+
+      ${state.role === 'viewer'
+        ? `<div class="viewer-note">👁 Siz viewer rolidasiz: hisobotlarni ko‘rasiz, buyurtmalarni tasdiqlay olmaysiz.</div>`
+        : ''}
+    </div>
+    ${adminNav()}`;
+}
+
+/* ---------- 3) Buyurtmalar ro‘yxati ---------- */
+function adminOrders() {
+  const filters = [
+    { id: 'all', label: 'Barchasi' },
+    { id: 'pending', label: 'Kutilmoqda' },
+    { id: 'delivered', label: 'Yetkazilgan' },
+    { id: 'rejected', label: 'Rad etilgan' }
+  ];
+
+  const list = ORDERS
+    .filter((o) => state.orderFilter === 'all' || o.status === state.orderFilter)
+    .sort((a, b) => new Date(b.created) - new Date(a.created));
+
+  const chips = filters.map((f) => `
+    <button class="chip ${state.orderFilter === f.id ? 'is-active' : ''}" data-action="order-filter" data-id="${f.id}">
+      ${f.label}
+    </button>`).join('');
+
+  return `
+    ${adminHeader('Buyurtmalar', `${list.length} ta buyurtma · ${ORDERS.length} jami`)}
+    <div class="admin-body">
+      <div class="chips">${chips}</div>
+
+      ${state.role === 'viewer'
+        ? `<div class="viewer-note">👁 Viewer rejimi: tasdiqlash va rad etish tugmalari ko‘rinmaydi.</div>`
+        : ''}
+
+      ${list.length
+        ? list.map((o) => orderCard(o)).join('')
+        : `<div class="empty"><span class="empty-ico">🗂</span>Bu filtr bo‘yicha buyurtma yo‘q</div>`}
+    </div>
+    ${adminNav()}`;
+}
+
+/** Bitta buyurtma kartochkasi (owner uchun action tugmalari bilan) */
+function orderCard(o) {
+  const badge = {
+    pending: '<span class="badge pending">⏳ Kutilmoqda</span>',
+    delivered: '<span class="badge delivered">✅ Yetkazildi</span>',
+    rejected: '<span class="badge rejected">✖ Rad etilgan</span>'
+  }[o.status];
+
+  const canAct = state.role === 'owner' && o.status === 'pending';
+
+  return `
+    <div class="order-card">
+      <div class="oc-top">
+        <span class="oc-id">#${o.id}</span>
+        ${badge}
+      </div>
+      <div class="oc-title">${esc(o.item)} <span class="oc-cat">· ${esc(o.category)}</span></div>
+      <div class="oc-meta">${esc(o.customer)} · ${esc(o.username)}</div>
+      <div class="oc-meta">Hisob: <b>${esc(o.playerId || '—')}</b> · Manba: <b>${esc(o.code)}</b></div>
+      <div class="oc-bottom">
+        <span class="oc-price">${sum(o.price)}</span>
+        <span class="oc-date">${fmtDate(o.created)}</span>
+      </div>
+      ${canAct ? `
+        <div class="oc-actions">
+          <button class="btn btn-success btn-sm" data-action="approve" data-id="${o.id}">✅ Tasdiqlash</button>
+          <button class="btn btn-danger btn-sm" data-action="reject" data-id="${o.id}">✖ Rad etish</button>
+        </div>` : ''}
+    </div>`;
+}
+
+/* ---------- 4) Sof foyda hisobi ---------- */
+function adminProfit() {
+  const p = profitStats('all');
+  const margin = p.revenue > 0 ? Math.max(0, Math.min(100, (p.net / p.revenue) * 100)) : 0;
+
+  const expenses = EXPENSES
+    .slice()
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .map((e) => `
+      <div class="expense-row">
+        <div class="expense-ico">${e.type === 'Reklama' ? '📣' : '↩️'}</div>
+        <div class="expense-main">
+          <div class="expense-title">${esc(e.label)}</div>
+          <div class="expense-sub">${esc(e.type)} · ${fmtDate(e.date)}</div>
+        </div>
+        <div class="expense-amount">−${num(e.amount)}</div>
+      </div>`).join('');
+
+  return `
+    ${adminHeader('Sof foyda', 'Tushum − tannarx − xarajatlar')}
+    <div class="admin-body">
+
+      <div class="profit-card">
+        <div class="pr-row plus"><span>Tushum (yetkazilgan buyurtmalar)</span><b>+${num(p.revenue)}</b></div>
+        <div class="pr-row minus"><span>Supplier tannarxi</span><b>−${num(p.cost)}</b></div>
+        <div class="pr-row minus"><span>Reklama xarajati</span><b>−${num(p.ads)}</b></div>
+        <div class="pr-row minus"><span>Qaytarishlar</span><b>−${num(p.refunds)}</b></div>
+        <div class="pr-divider"></div>
+        <div class="pr-net">
+          <span>Sof foyda</span>
+          <b class="${p.net < 0 ? 'negative' : ''}">${sum(p.net)}</b>
+        </div>
+        <div class="margin-line">
+          <span>Marjinallik</span>
+          <div class="margin-bar"><div class="margin-fill" style="width:${margin.toFixed(1)}%"></div></div>
+          <b style="color:#3c5566">${margin.toFixed(1)}%</b>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat ok"><div class="stat-num">${p.orders}</div><div class="stat-lbl">Yetkazilgan buyurtma</div></div>
+        <div class="stat"><div class="stat-num" style="font-size:16px">${sum(p.revenue - p.cost)}</div><div class="stat-lbl">Yalpi foyda</div></div>
+      </div>
+
+      <div class="sec-head">
+        <span class="sec-title">Xarajatlar (${EXPENSES.length})</span>
+      </div>
+      ${expenses || `<div class="empty"><span class="empty-ico">🧾</span>Xarajat kiritilmagan</div>`}
+
+      <div class="sec-head">
+        <span class="sec-title">Xarajat qo‘shish</span>
+      </div>
+
+      ${state.role === 'owner' ? `
+        <div class="expense-form">
+          <select id="expType" class="field">
+            <option value="Reklama">📣 Reklama</option>
+            <option value="Qaytarish">↩️ Qaytarish</option>
+          </select>
+          <input id="expAmount" class="field" type="number" min="0" step="1000" placeholder="Summa (so‘m)">
+          <input id="expLabel" class="field full" placeholder="Izoh (masalan: Instagram target)">
+          <button class="btn btn-primary full" data-action="add-expense">＋ Xarajat qo‘shish</button>
+        </div>
+        <p class="tiny" style="color:#9aabb8;margin:-4px 2px 0">
+          Yangi xarajat kiritilganda sof foyda avtomatik qayta hisoblanadi.
+        </p>`
+      : `<div class="viewer-note">👁 Viewer faqat hisobotni ko‘radi — xarajat qo‘sha olmaydi.</div>`}
+    </div>
+    ${adminNav()}`;
+}
+
+/* ---------- 5) Narxlar — paket narxi va tannarxini tahrirlash ---------- */
+
+/** Paket foydasi matni: "+3 400 so‘m · 26%" */
+function priceProfitHTML(price, cost) {
+  const profit = price - cost;
+  const pct = price > 0 ? Math.round((profit / price) * 100) : 0;
+  return `${profit < 0 ? '−' : '+'}${num(Math.abs(profit))} so‘m · ${pct}%`;
+}
+
+function adminPrices() {
+  const isOwner = state.role === 'owner';
+  const sync = state.sync;
+  const syncBadge = sync.saving
+    ? '<span class="sync-badge wait">⏳ Saqlanmoqda…</span>'
+    : sync.online === true
+      ? '<span class="sync-badge on">☁️ Umumiy baza</span>'
+      : sync.online === false
+        ? '<span class="sync-badge off">⚠️ Faqat shu qurilma</span>'
+        : '<span class="sync-badge wait">☁️ Ulanmoqda…</span>';
+
+  const syncCard = `
+    <div class="sync-card">
+      <div class="sync-top">
+        <span class="sync-title">☁️ Narxlar sinxroni</span>
+        ${syncBadge}
+      </div>
+      <div class="sync-sub">
+        Narxlar umumiy bazada saqlanadi — telefon va kompyuterda bir xil ko‘rinadi.
+        ${sync.updatedAt ? `Oxirgi o‘zgarish: ${fmtDate(sync.updatedAt)}.` : ''}
+        ${sync.note ? `<br>${esc(sync.note)}` : ''}
+      </div>
+      ${isOwner ? `
+        <div class="sync-row">
+          <label class="price-field">
+            <span>PIN (narxni saqlash uchun)</span>
+            <input class="field" id="pricePin" type="password" inputmode="numeric" autocomplete="off"
+                   placeholder="••••" value="${esc(state.adminPricesPin)}">
+          </label>
+          <button class="btn btn-ghost btn-sm" data-action="sync-prices">↻ Yangilash</button>
+        </div>` : `
+        <div class="sync-sub">👁 Viewer narxlarni faqat o‘qiydi.</div>`}
+    </div>`;
+
+  const groups = CATEGORIES.map((cat) => `
+    <div class="price-group">
+      <div class="price-group-head">
+        <span>${cat.emoji}</span>
+        <span class="price-group-name">${esc(cat.name)}</span>
+        <span class="price-group-count">${cat.packages.length} paket</span>
+      </div>
+      ${cat.packages.map((pkg) => {
+        const loss = pkg.price - pkg.cost < 0;
+        return `
+        <div class="price-row">
+          <div class="price-row-top">
+            <span class="price-row-name">${esc(pkg.name)}</span>
+            <span class="price-profit ${loss ? 'neg' : ''}" id="p-profit-${pkg.id}">${priceProfitHTML(pkg.price, pkg.cost)}</span>
+          </div>
+          <label class="price-field">
+            <span>Narx (so‘m)</span>
+            <input class="field" id="p-price-${pkg.id}" type="number" inputmode="numeric" min="0" step="500" value="${pkg.price}" ${isOwner ? '' : 'disabled'}>
+          </label>
+          <label class="price-field">
+            <span>Tannarx (so‘m)</span>
+            <input class="field" id="p-cost-${pkg.id}" type="number" inputmode="numeric" min="0" step="500" value="${pkg.cost}" ${isOwner ? '' : 'disabled'}>
+          </label>
+        </div>`;
+      }).join('')}
+    </div>`).join('');
+
+  return `
+    ${adminHeader('Narxlar', 'Paket narxi va tannarxini tahrirlash')}
+    <div class="admin-body">
+      ${syncCard}
+      <p class="tiny" style="color:#9aabb8;margin:0 2px">
+        Narx — mijoz to‘laydigan summa. Tannarx — supplierdan olish narxi.
+        Foyda avtomatik hisoblanadi va sotuv boti katalogida darhol ko‘rinadi.
+      </p>
+      ${groups}
+      ${isOwner ? `
+        <div class="price-actions">
+          <button class="btn btn-primary" data-action="save-prices">💾 Saqlash</button>
+          <button class="btn btn-ghost" data-action="restore-prices">↺ Boshlang‘ich narxlar</button>
+        </div>
+        <p class="tiny" style="color:#9aabb8;margin:0 2px">
+          PIN faqat narxni saqlashda kerak. Narxlar umumiy bazaga yoziladi, shuning uchun
+          boshqa qurilmada ham bir xil ko‘rinadi.
+        </p>`
+      : `<div class="viewer-note">👁 Viewer narxlarni faqat ko‘radi — o‘zgartira olmaydi.</div>`}
+    </div>
+    ${adminNav()}`;
+}
+
+/* ---------- 6) Sheriklar bo‘yicha hisobot ---------- */
+function adminPartners() {
+  const codes = ['all', ...PARTNERS.map((p) => p.code)];
+  const chips = codes.map((code) => `
+    <button class="chip ${state.partnerFilter === code ? 'is-active' : ''}" data-action="partner-filter" data-id="${code}">
+      ${code === 'all' ? 'Barchasi' : code}
+    </button>`).join('');
+
+  const shown = PARTNERS.filter((p) => state.partnerFilter === 'all' || p.code === state.partnerFilter);
+  const stats = shown.map((p) => partnerStats(p.code));
+  const maxNet = Math.max(1, ...stats.map((s) => Math.abs(s.net)));
+
+  const cards = stats.map((s) => {
+    const pct = Math.max(2, (Math.abs(s.net) / maxNet) * 100);
+    return `
+      <div class="partner-card">
+        <div class="pc-top">
+          <span class="pc-code">${s.code}</span>
+          <span class="pc-name">${esc(s.name)}</span>
+          <span class="pc-share">50 / 50</span>
+        </div>
+        <div class="pc-rows">
+          <div class="pc-row"><span>Tushum (${s.orders} ta yetkazilgan)</span><b>${sum(s.revenue)}</b></div>
+          <div class="pc-row"><span>Supplier tannarxi</span><b>−${num(s.cost)}</b></div>
+          <div class="pc-row"><span>Ulushga tushgan xarajat</span><b>−${num(s.ads + s.refunds)}</b></div>
+          <div class="pc-row net"><span>Sof foyda</span><b>${sum(s.net)}</b></div>
+        </div>
+        <div class="pc-cut">
+          <span>Sherik ulushi (50%)</span>
+          <b>${sum(s.cut)}</b>
+        </div>
+        <div class="pc-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+      </div>`;
+  }).join('');
+
+  const total = partnerStats('ALI10');
+  const total2 = partnerStats('VALI10');
+  const totalOrders = ORDERS.filter((o) => o.code !== 'ORGANIK').length;
+
+  return `
+    ${adminHeader('Sheriklar', 'Promo-kodlar bo‘yicha hisobot')}
+    <div class="admin-body">
+      <div class="chips">${chips}</div>
+
+      <div class="profit-card">
+        <div class="pr-row"><span>Promo-kodli buyurtmalar</span><b>${totalOrders} ta</b></div>
+        <div class="pr-row"><span>Sheriklar sof foydasi (jami)</span><b>${sum(total.net + total2.net)}</b></div>
+        <div class="pr-divider"></div>
+        <div class="pr-row"><span>ALI10 ulushi</span><b>${sum(total.cut)}</b></div>
+        <div class="pr-row"><span>VALI10 ulushi</span><b>${sum(total2.cut)}</b></div>
+      </div>
+
+      ${cards || `<div class="empty"><span class="empty-ico">🤝</span>Sherik topilmadi</div>`}
+
+      <p class="tiny" style="color:#9aabb8;margin:0 2px">
+        Reklama va qaytarish xarajatlari har bir promo-kodning tushum ulushiga mutanosib taqsimlanadi.
+      </p>
+    </div>
+    ${adminNav()}`;
+}
+
+/* ============================================================
+   6. HARAKATLAR (EVENT HANDLERS)
+   ============================================================ */
+
+/** Sotuv botida orqaga qaytish */
+function shopBack() {
+  const map = {
+    catalog: 'start',
+    product: 'catalog',
+    order: 'product',
+    payment: 'order',
+    status: 'catalog'
+  };
+  state.shopScreen = map[state.shopScreen] || 'start';
+  render();
+}
+
+/** Buyurtma ekranidagi tekshiruv va to‘lovga o‘tish */
+function submitOrderForm() {
+  const cat = findCat(state.categoryId);
+  if (!cat) return;
+
+  const playerEl = document.getElementById('playerId');
+  const promoEl = document.getElementById('promo');
+  const errEl = document.getElementById('orderErr');
+
+  const playerId = (playerEl.value || '').trim();
+  const promoRaw = (promoEl.value || '').trim().toUpperCase();
+
+  const fail = (msg) => {
+    errEl.textContent = msg;
+    errEl.classList.add('show');
+  };
+
+  if (playerId.length < 3) {
+    return fail(`⚠️ Iltimos, ${cat.idLabel}ni to‘g‘ri kiriting (kamida 3 belgi).`);
+  }
+
+  if (promoRaw && !PARTNERS.some((p) => p.code === promoRaw)) {
+    return fail('⚠️ Bunday promo-kod topilmadi. Bo‘sh qoldirsangiz, buyurtma promo-siz qabul qilinadi.');
+  }
+
+  state.playerId = playerId;
+  state.promo = promoRaw;
+  state.shopScreen = 'payment';
+  render();
+}
+
+/** Chek yuborilgach buyurtma yaratish */
+function submitPayment() {
+  if (!state.receipt) {
+    toast('⚠️ Avval to‘lov chekini yuklang');
+    return;
+  }
+  const found = findPkg(state.packageId);
+  if (!found) return;
+  const { cat, pkg } = found;
+
+  const order = {
+    id: ++ORDER_SEQ,
+    customer: 'Siz (mijoz)',
+    username: '@demo_mijoz',
+    categoryId: cat.id,
+    category: cat.name,
+    item: pkg.name,
+    price: pkg.price,
+    cost: pkg.cost,
+    code: state.promo || 'ORGANIK',
+    status: 'pending',
+    playerId: state.playerId,
+    created: new Date().toISOString(),
+    receipt: state.receipt.name
+  };
+
+  ORDERS.unshift(order);
+  state.orderId = order.id;
+  state.shopScreen = 'status';
+  state.receipt = null;
+  render();
+  toast('✅ Chek yuborildi! Admin tasdiqlashini kuting.');
+}
+
+/** Admin login */
+function adminLoginSubmit() {
+  const input = document.getElementById('tgId');
+  const errEl = document.getElementById('loginErr');
+  const value = (input.value || '').trim();
+
+  if (!/^\d{6,12}$/.test(value)) {
+    errEl.textContent = '⚠️ Iltimos, Telegram ID kiriting (faqat raqamlar, 6–12 xona).';
+    errEl.classList.add('show');
+    return;
+  }
+
+  const role = WHITELIST[value];
+  if (!role) {
+    errEl.textContent = '⛔ Bu Telegram ID whitelistda yo‘q. Ruxsat berilmagan.';
+    errEl.classList.add('show');
+    return;
+  }
+
+  state.role = role;
+  state.userId = value;
+  state.adminScreen = 'dashboard';
+  render();
+  toast(role === 'owner' ? '👑 Owner sifatida kirdingiz' : '👁 Viewer sifatida kirdingiz');
+}
+
+/** Buyurtmani tasdiqlash — "yetkazildi" holatiga o‘tadi */
+function approveOrder(id) {
+  if (state.role !== 'owner') {
+    toast('⛔ Viewer buyurtmani tasdiqlay olmaydi');
+    return;
+  }
+  const order = ORDERS.find((o) => o.id === Number(id));
+  if (!order || order.status !== 'pending') return;
+
+  order.status = 'delivered';
+  order.deliveredAt = new Date().toISOString();
+
+  render();
+  toast(`✅ Buyurtma #${order.id} tasdiqlandi — sof foyda yangilandi`);
+}
+
+/** Buyurtmani rad etish */
+function rejectOrder(id) {
+  if (state.role !== 'owner') {
+    toast('⛔ Viewer buyurtmani rad eta olmaydi');
+    return;
+  }
+  const order = ORDERS.find((o) => o.id === Number(id));
+  if (!order || order.status !== 'pending') return;
+
+  order.status = 'rejected';
+  render();
+  toast(`✖ Buyurtma #${order.id} rad etildi`);
+}
+
+/** Yangi xarajat qo‘shish */
+function addExpense() {
+  if (state.role !== 'owner') {
+    toast('⛔ Faqat owner xarajat qo‘sha oladi');
+    return;
+  }
+  const type = document.getElementById('expType').value;
+  const amount = Number(document.getElementById('expAmount').value || 0);
+  const label = (document.getElementById('expLabel').value || '').trim()
+    || (type === 'Reklama' ? 'Reklama xarajati' : 'Qaytarish');
+
+  if (!amount || amount <= 0) {
+    toast('⚠️ Iltimos, summani kiriting');
+    return;
+  }
+
+  EXPENSES.unshift({
+    id: ++EXPENSE_SEQ,
+    type,
+    label,
+    amount,
+    date: new Date().toISOString()
+  });
+
+  render();
+  toast('＋ Xarajat qo‘shildi — sof foyda qayta hisoblandi');
+}
+
+/** Narxlarni saqlash (owner) — ekrandagi barcha inputlarni o‘qiydi */
+/** Narxlarni PIN bilan umumiy bazaga yozish (server yo‘q bo‘lsa — faqat shu qurilmada) */
+async function pushPrices(map, opts) {
+  const restore = !!(opts && opts.restore);
+  const lossCount = (opts && opts.lossCount) || 0;
+
+  const pinEl = document.getElementById('pricePin');
+  const pin = (pinEl ? pinEl.value : state.adminPricesPin || '').trim();
+  state.adminPricesPin = pin;
+
+  if (!pin) {
+    toast('🔑 PIN kiriting — narxlar umumiy bazaga yoziladi');
+    if (pinEl) pinEl.focus();
+    return;
+  }
+
+  state.sync.saving = true;
+
+  try {
+    const res = await fetch(PRICES_API, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pin, prices: map })
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) { data = {}; }
+
+    if (res.status === 401) {
+      state.sync.saving = false;
+      toast('⛔ PIN noto‘g‘ri — narxlar saqlanmadi');
+      return;
+    }
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+
+    const saved = data.prices || map;
+    applyPrices(saved);
+    cachePrices(saved);
+    state.sync.saving = false;
+    state.sync.online = true;
+    state.sync.updatedAt = data.updatedAt || new Date().toISOString();
+    state.sync.note = '';
+    pricesDirty = false;
+    render();
+
+    toast(restore
+      ? '↺ Boshlang‘ich narxlar tiklandi — barcha qurilmalarda yangilandi'
+      : (lossCount
+          ? `✅ Saqlandi. ⚠️ ${lossCount} ta paketda tannarx narxdan yuqori`
+          : '✅ Saqlandi — telefon va kompyuterda bir xil ko‘rinadi'));
+  } catch (e) {
+    applyPrices(map);
+    cachePrices(map);
+    state.sync.saving = false;
+    state.sync.online = false;
+    state.sync.note = 'Serverga ulanmadi — narxlar faqat shu qurilmada saqlandi.';
+    pricesDirty = false;
+    render();
+    toast('⚠️ Serverga ulanmadi — narx faqat shu qurilmada saqlandi');
+  }
+}
+
+function savePrices() {
+  if (state.role !== 'owner') {
+    toast('⛔ Faqat owner narxlarni o‘zgartira oladi');
+    return;
+  }
+
+  const map = {};
+  let lossCount = 0;
+
+  for (const cat of CATEGORIES) {
+    for (const pkg of cat.packages) {
+      const priceEl = document.getElementById('p-price-' + pkg.id);
+      const costEl = document.getElementById('p-cost-' + pkg.id);
+      if (!priceEl || !costEl) continue;
+
+      const price = Number(priceEl.value);
+      const cost = Number(costEl.value);
+
+      if (!Number.isFinite(price) || price <= 0) {
+        toast(`⚠️ "${pkg.name}" uchun narx kiriting (0 dan katta)`);
+        priceEl.focus();
+        return;
+      }
+      if (!Number.isFinite(cost) || cost < 0) {
+        toast(`⚠️ "${pkg.name}" uchun tannarx kiriting (0 yoki katta)`);
+        costEl.focus();
+        return;
+      }
+
+      if (cost > price) lossCount++;
+      map[pkg.id] = { price, cost };
+    }
+  }
+
+  pushPrices(map, { lossCount });
+}
+
+/** Boshlang‘ich (bozor) narxlarga qaytarish */
+function restorePrices() {
+  if (state.role !== 'owner') {
+    toast('⛔ Faqat owner narxlarni o‘zgartira oladi');
+    return;
+  }
+
+  pushPrices(DEFAULT_PRICES, { restore: true });
+}
+
+/** Kartani nusxalash */
+function copyCard() {
+  const card = '8600 0492 1234 5678';
+  const done = () => toast('📋 Karta raqami nusxalandi');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(card).then(done).catch(() => toast(card));
+  } else {
+    toast(card);
+  }
+}
+
+/** Demoni tiklash */
+function resetDemo() {
+  ORDERS = buildOrders();
+  EXPENSES = buildExpenses();
+  ORDER_SEQ = 1049;
+  EXPENSE_SEQ = 5;
+
+  Object.assign(state, {
+    tab: 'shop',
+    shopScreen: 'start',
+    categoryId: null,
+    packageId: null,
+    playerId: '',
+    promo: '',
+    receipt: null,
+    orderId: null,
+    adminScreen: 'login',
+    role: null,
+    userId: null,
+    orderFilter: 'all',
+    partnerFilter: 'all'
+  });
+
+  render();
+  toast('♻️ Demo ma’lumotlar tiklandi');
+}
+
+/** Barcha click harakatlari (delegatsiya) */
+document.addEventListener('click', (event) => {
+  const el = event.target.closest('[data-action]');
+  if (!el) return;
+
+  const action = el.dataset.action;
+  const id = el.dataset.id;
+
+  switch (action) {
+    /* --- tablar --- */
+    case 'tab':
+      state.tab = id;
+      render();
+      break;
+
+    /* --- sotuv boti --- */
+    case 'shop-catalog':
+      state.shopScreen = 'catalog';
+      render();
+      break;
+    case 'shop-back':
+      shopBack();
+      break;
+    case 'shop-home':
+      state.shopScreen = 'start';
+      state.categoryId = null;
+      state.packageId = null;
+      state.playerId = '';
+      state.promo = '';
+      render();
+      break;
+    case 'shop-help':
+      toast('1) Katalogdan paket tanlang  2) Hisobni kiriting  3) Kartaga to‘lov qiling  4) Chekni yuboring');
+      break;
+    case 'shop-cat':
+      state.categoryId = id;
+      state.packageId = null;
+      state.playerId = '';
+      state.promo = '';
+      state.shopScreen = 'product';
+      render();
+      break;
+    case 'shop-pkg':
+      state.packageId = id;
+      state.receipt = null;
+      state.shopScreen = 'order';
+      render();
+      break;
+    case 'shop-order-submit':
+      submitOrderForm();
+      break;
+    case 'copy-card':
+      copyCard();
+      break;
+    case 'receipt-pick': {
+      const input = document.getElementById('receiptInput');
+      if (input) input.click();
+      break;
+    }
+    case 'receipt-demo':
+      state.receipt = { name: 'chek-namuna.jpg', url: null };
+      render();
+      toast('🧾 Namuna chek tanlandi');
+      break;
+    case 'shop-pay-submit':
+      submitPayment();
+      break;
+    case 'shop-status-refresh': {
+      const order = ORDERS.find((o) => o.id === state.orderId);
+      render();
+      toast(order && order.status === 'pending'
+        ? '⏳ Hali tekshirilmoqda… Admin tasdiqlashini kuting'
+        : '✅ Holat yangilandi');
+      break;
+    }
+    case 'shop-retry':
+      state.receipt = null;
+      state.shopScreen = 'payment';
+      render();
+      break;
+
+    /* --- admin boti --- */
+    case 'fill-id': {
+      const input = document.getElementById('tgId');
+      if (input) {
+        input.value = id;
+        input.focus();
+      }
+      break;
+    }
+    case 'admin-login':
+      adminLoginSubmit();
+      break;
+    case 'admin-logout':
+      state.role = null;
+      state.userId = null;
+      state.adminScreen = 'login';
+      render();
+      toast('Siz admin panelidan chiqdingiz');
+      break;
+    case 'admin-nav':
+      state.adminScreen = id;
+      render();
+      break;
+    case 'order-filter':
+      state.orderFilter = id;
+      render();
+      break;
+    case 'partner-filter':
+      state.partnerFilter = id;
+      render();
+      break;
+    case 'approve':
+      approveOrder(id);
+      break;
+    case 'reject':
+      rejectOrder(id);
+      break;
+    case 'add-expense':
+      addExpense();
+      break;
+    case 'save-prices':
+      savePrices();
+      break;
+    case 'restore-prices':
+      restorePrices();
+      break;
+    case 'sync-prices':
+      refreshPrices({ quiet: false });
+      break;
+
+    /* --- demo --- */
+    case 'reset-demo':
+      resetDemo();
+      break;
+  }
+});
+
+/** Narx maydonlarida foyda chipini jonli yangilash */
+document.addEventListener('input', (event) => {
+  const input = event.target;
+
+  if (input.id === 'pricePin') {
+    state.adminPricesPin = input.value.trim();
+    return;
+  }
+  if (!input.id || input.id.indexOf('p-') !== 0) return;
+  if (input.id.indexOf('p-price-') === 0 || input.id.indexOf('p-cost-') === 0) pricesDirty = true;
+
+  const pkgId = input.id.replace(/^p-(price|cost)-/, '');
+  const chip = document.getElementById('p-profit-' + pkgId);
+  if (!chip) return;
+
+  const priceEl = document.getElementById('p-price-' + pkgId);
+  const costEl = document.getElementById('p-cost-' + pkgId);
+  const price = Number(priceEl && priceEl.value) || 0;
+  const cost = Number(costEl && costEl.value) || 0;
+
+  chip.textContent = priceProfitHTML(price, cost);
+  chip.classList.toggle('neg', price - cost < 0);
+});
+
+/** Chek faylini tanlash (imitatsiya) */
+document.addEventListener('change', (event) => {
+  if (event.target.id !== 'receiptInput') return;
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  if (state.receipt && state.receipt.url) URL.revokeObjectURL(state.receipt.url);
+  state.receipt = { name: file.name, url: URL.createObjectURL(file) };
+  render();
+  toast('✅ Chek yuklandi');
+});
+
+/** Enter bilan forma yuborish */
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  if (event.target.id === 'tgId') adminLoginSubmit();
+  if (event.target.id === 'playerId' || event.target.id === 'promo') submitOrderForm();
+});
+
+/* ============================================================
+   7. IKKI TAB O‘RTASIDA SINXRONIZATSIYA
+   Sotuv botining "Holat" ekrani ochiq bo‘lsa va admin buyurtmani
+   tasdiqlasa — ekran avtomatik "✅ Yetkazildi" ga o‘tadi.
+   ============================================================ */
+setInterval(() => {
+  if (state.tab !== 'shop' || state.shopScreen !== 'status' || !state.orderId) return;
+  const order = ORDERS.find((o) => o.id === state.orderId);
+  if (order && order.status !== shownStatus) render();
+}, 1200);
+
+/* ---------- Ishga tushirish ---------- */
+render();
+
+// Narxlar umumiy bazadan olinadi (server yo‘q bo‘lsa localStorage zaxirasi qoladi)
+refreshPrices({ quiet: true });
+
+setInterval(() => {
+  if (!document.hidden) refreshPrices({ quiet: true });
+}, SYNC_POLL_MS);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshPrices({ quiet: true });
+});
+</script>
+</body>
+</html>

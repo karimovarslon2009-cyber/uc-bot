@@ -1,0 +1,27 @@
+{
+  "name": "uc-shop-dev",
+  "main": "deploy/worker.js",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "deploy/public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "uc-shop-dev",
+      "database_id": "local"
+    }
+  ],
+  "vars": {
+    "BULKEPIN_BASE": "http://127.0.0.1:8799",
+    "BULKEPIN_KEY": "mock",
+    "PRICES_PIN": "4821",
+    "BOT_TOKEN": "1:TEST",
+    "ADMIN_IDS": "777:owner,888:viewer",
+    "TELEGRAM_BASE": "http://127.0.0.1:8799"
+  }
+}

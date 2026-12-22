@@ -1,0 +1,9 @@
+{
+  "name": "uc-shop",
+  "main": "deploy/worker.js",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "deploy/public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "uc-shop", "database_id": "078c0969-e84a-4886-b9eb-7aa5c9711f6a" }],
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true }
+}
